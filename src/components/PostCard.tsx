@@ -26,6 +26,7 @@ export function PostCard({
   const [showDetails, setShowDetails] = useState(false);
   const [showComments, setShowComments] = useState(false);
   const [showReplyForm, setShowReplyForm] = useState(false);
+  const isOptimistic = Boolean(post.isOptimistic);
   // コメント件数は ['posts'] キャッシュの値を直接表示する（コメント取得・投稿時に postsCache 経由で更新される）
   const commentsCount = post.commentsCount ?? 0;
 
@@ -81,7 +82,7 @@ export function PostCard({
     isError: isBlocksError,
     error: blocksError,
     refetch: refetchBlocks,
-  } = usePostBlocks(showDetails ? post.id : null);
+  } = usePostBlocks(showDetails && !isOptimistic ? post.id : null);
 
 
   // タグIDから名称を解決
@@ -95,7 +96,7 @@ export function PostCard({
   const cardClassName = [
     'glass post-card',
     post.pinned && 'post-card--pinned',
-    post.isOptimistic && 'post-card--optimistic',
+    isOptimistic && 'post-card--optimistic',
   ].filter(Boolean).join(' ');
   const titleBlockClassName = resolvedTags.length > 0
     ? 'post-card__title-block post-card__title-block--with-tags'
@@ -109,7 +110,8 @@ export function PostCard({
           {/* ピン留め動的トグルボタン */}
           <button
             type="button"
-            onClick={() => onTogglePin?.(post.id, !post.pinned)}
+            disabled={isOptimistic}
+            onClick={() => !isOptimistic && onTogglePin?.(post.id, !post.pinned)}
             aria-pressed={post.pinned}
             className="post-card__pin"
             title={post.pinned ? 'ピン固定を解除' : 'ピン留めして上部に固定'}
@@ -126,7 +128,7 @@ export function PostCard({
 
         {/* 投稿日時 / 送信中ステータス */}
         <div className="post-card__meta">
-          {post.isOptimistic ? (
+          {isOptimistic ? (
             <span className="post-card__sending">
               <Loader2 size={12} className="animate-spin" /> 送信中...
             </span>
@@ -222,6 +224,7 @@ export function PostCard({
           {/* 詳細展開ボタン */}
           <button
             type="button"
+            disabled={isOptimistic}
             onClick={() => setShowDetails(!showDetails)}
             aria-expanded={showDetails}
             className="post-card__details-toggle"
@@ -242,7 +245,7 @@ export function PostCard({
 
         <div className="post-card__footer-end">
           {/* 1. Notionで開く */}
-          {(post.url || post.id) && (
+          {!isOptimistic && (post.url || post.id) && (
             <a
               href={post.url || `https://notion.so/${post.id.replace(/-/g, '')}`}
               target="_blank"
@@ -259,6 +262,7 @@ export function PostCard({
           {/* 2. 返信一覧ボタン */}
           <button
             type="button"
+            disabled={isOptimistic}
             className={`card-action-btn mobile-action-btn post-card__thread-btn${commentsCount > 0 ? ' post-card__thread-btn--has-comments' : ''}`}
             onClick={() => setShowComments((prev) => !prev)}
             aria-expanded={showComments}
@@ -273,6 +277,7 @@ export function PostCard({
           {/* 3. 返信（入力欄）ボタン */}
           <button
             type="button"
+            disabled={isOptimistic}
             className="card-action-btn mobile-action-btn post-card__thread-btn"
             onClick={() => setShowReplyForm((prev) => !prev)}
             aria-expanded={showReplyForm}
@@ -284,14 +289,14 @@ export function PostCard({
           </button>
 
           {/* 4. その他の操作（送信中の未確定投稿では表示しない） */}
-          {!post.isOptimistic && menuItems.length > 0 && <PostActionsMenu items={menuItems} />}
+          {!isOptimistic && menuItems.length > 0 && <PostActionsMenu items={menuItems} />}
         </div>
       </div>
 
       {/* 返信フォームおよびコメントスレッド一覧 */}
       <PostComments
         postId={post.id}
-        isOptimistic={post.isOptimistic}
+        isOptimistic={isOptimistic}
         showComments={showComments}
         onCloseComments={() => setShowComments(false)}
         showReplyForm={showReplyForm}

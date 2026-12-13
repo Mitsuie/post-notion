@@ -1317,6 +1317,13 @@ body {
   font-weight: 600;
 }
 
+.post-card__pin:disabled,
+.post-card__details-toggle:disabled,
+.card-action-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
 /* ==========================================================================
    クエリ取得エラー表示と再試行ボタン（Timeline / PostCard / PostComments）
    ========================================================================== */

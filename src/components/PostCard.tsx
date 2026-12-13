@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { MarkdownView } from './MarkdownView';
-import { Pin, MessageCircle, MessageSquarePlus, Clock, Loader2, ChevronDown, ChevronUp, FileText, ExternalLink, Calendar, Trash2, Pencil } from 'lucide-react';
+import { Pin, MessageCircle, MessageSquarePlus, Clock, Loader2, ChevronDown, ChevronUp, FileText, ExternalLink, Calendar, Trash2, Pencil, AlertCircle, RefreshCw } from 'lucide-react';
 import type { Post, Tag } from '../types';
 import { usePostBlocks } from '../hooks/usePostBlocks';
 import { PostComments } from './PostComments';
@@ -75,7 +75,13 @@ export function PostCard({
   }
 
   // 詳細展開時のみオンデマンドで本文Markdownを取得
-  const { data: blocksData, isLoading: isBlocksLoading } = usePostBlocks(showDetails ? post.id : null);
+  const {
+    data: blocksData,
+    isLoading: isBlocksLoading,
+    isError: isBlocksError,
+    error: blocksError,
+    refetch: refetchBlocks,
+  } = usePostBlocks(showDetails ? post.id : null);
 
 
   // タグIDから名称を解決
@@ -183,6 +189,20 @@ export function PostCard({
           {isBlocksLoading ? (
             <div className="post-card__details-loading">
               <Loader2 size={14} className="animate-spin" /> 本文ブロックを取得中...
+            </div>
+          ) : isBlocksError && !blocksData ? (
+            <div className="post-card__details-error" role="alert">
+              <p className="post-card__details-error-message">
+                <AlertCircle size={14} aria-hidden="true" />
+                <span>
+                  {blocksError instanceof Error && blocksError.message
+                    ? blocksError.message
+                    : '本文の取得に失敗しました'}
+                </span>
+              </p>
+              <button type="button" className="retry-btn" onClick={() => refetchBlocks()}>
+                <RefreshCw size={12} aria-hidden="true" /> 再試行
+              </button>
             </div>
           ) : blocksData?.markdown && blocksData.markdown.trim() ? (
             <div className="markdown-content post-card__markdown">

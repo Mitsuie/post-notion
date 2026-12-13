@@ -175,3 +175,50 @@ describe('usePostMutations の楽観的更新とロールバック', () => {
     expect(JSON.parse(writeCalls()[0][1].body)).toEqual({ title: '変更後' });
   });
 });
+
+describe('usePostsQuery のエラー状態と再取得', () => {
+  it('500 エラー時に isError: true とエラーメッセージを返し、posts は空配列のままにする', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(json({ message: '環境変数が未設定です' }, 500)));
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+
+    const { result } = renderHook(() => usePostsQuery(PARAMS), { wrapper });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.isLoading).toBe(false);
+    expect(result.current.posts).toEqual([]);
+    expect(result.current.error).toBeInstanceOf(Error);
+    expect((result.current.error as Error).message).toBe('環境変数が未設定です');
+  });
+
+  it('503 エラー後に refetch() が成功するとエラー状態が解消され一覧が返る', async () => {
+    let callCount = 0;
+    fetchMock.mockImplementation(() => {
+      callCount++;
+      if (callCount === 1) {
+        return Promise.resolve(json({ message: 'Notion API のレート制限中です' }, 503));
+      }
+      return Promise.resolve(json(page(INITIAL)));
+    });
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+
+    const { result } = renderHook(() => usePostsQuery(PARAMS), { wrapper });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect((result.current.error as Error).message).toBe('Notion API のレート制限中です');
+
+    await act(async () => {
+      await result.current.refetch();
+    });
+    await waitFor(() => expect(result.current.isError).toBe(false));
+    expect(result.current.posts).toEqual(INITIAL);
+    expect(callCount).toBe(2);
+  });
+});

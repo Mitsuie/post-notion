@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
 import { MarkdownView } from './MarkdownView';
-import { MessageCircle, Send, X, User, Loader2 } from 'lucide-react';
+import { MessageCircle, Send, X, User, Loader2, AlertCircle, RefreshCw } from 'lucide-react';
 import { usePostComments, useCreateComment } from '../hooks/usePostComments';
 import { formatDate, formatFullDate } from '../utils/date';
 import { useToast } from './Toast';
@@ -33,7 +33,13 @@ export function PostComments({
 
   // コメント展開または返信フォーム表示時のみオンデマンドでコメント一覧を取得
   const shouldFetchComments = showComments || showReplyForm;
-  const { data: commentsData, isLoading: isCommentsLoading } = usePostComments(
+  const {
+    data: commentsData,
+    isLoading: isCommentsLoading,
+    isError: isCommentsError,
+    error: commentsError,
+    refetch: refetchComments,
+  } = usePostComments(
     shouldFetchComments && !isOptimistic ? postId : null
   );
 
@@ -143,6 +149,21 @@ export function PostComments({
           {isCommentsLoading ? (
             <div className="post-comments__loading">
               <Loader2 size={13} className="animate-spin" /> Notionからコメントを取得中...
+            </div>
+          ) : isCommentsError && !commentsData ? (
+            /* コメント取得エラー */
+            <div className="post-comments__error" role="alert">
+              <p className="post-comments__error-message">
+                <AlertCircle size={14} aria-hidden="true" />
+                <span>
+                  {commentsError instanceof Error && commentsError.message
+                    ? commentsError.message
+                    : 'コメントの取得に失敗しました'}
+                </span>
+              </p>
+              <button type="button" className="retry-btn" onClick={() => refetchComments()}>
+                <RefreshCw size={12} aria-hidden="true" /> 再試行
+              </button>
             </div>
           ) : commentsList.length === 0 ? (
             /* コメントなし */

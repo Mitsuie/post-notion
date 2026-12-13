@@ -38,7 +38,7 @@ tagsRouter.get('/', async (c) => {
           (key) => page.properties[key].type === 'title'
         );
         const titleObj = titlePropKey ? page.properties[titlePropKey] : null;
-        const name = (titleObj?.type === 'title' ? titleObj.title?.[0]?.plain_text : undefined) || '名称未設定';
+        const name = (titleObj?.type === 'title' ? titleObj.title.map((t) => t.plain_text).join('') : undefined) || '名称未設定';
 
         return {
           id: page.id,

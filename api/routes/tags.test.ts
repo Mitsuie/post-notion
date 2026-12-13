@@ -13,12 +13,18 @@ function getTags(env: Record<string, string> = ENV) {
   return app.request(`${ORIGIN}/api/tags`, {}, env);
 }
 
-function tagPage(id: string, name: string | null, titleKey = 'Name') {
+function tagPage(id: string, name: string | string[] | null, titleKey = 'Name') {
+  const title =
+    name === null
+      ? []
+      : Array.isArray(name)
+        ? name.map((plain_text) => ({ plain_text }))
+        : [{ plain_text: name }];
   return {
     object: 'page',
     id,
     properties: {
-      [titleKey]: { type: 'title', title: name === null ? [] : [{ plain_text: name }] },
+      [titleKey]: { type: 'title', title },
       メモ: { type: 'rich_text', rich_text: [] },
     },
   };
@@ -85,6 +91,25 @@ describe('GET /api/tags', () => {
       { id: 't2', name: '名称未設定' },
     ]);
     expect(json.limit).toBeNull();
+  });
+
+  it('title 配列が複数要素に分割されていても全要素を連結し、空文字のみや空配列なら「名称未設定」にする', async () => {
+    mockTagsDb([
+      [
+        tagPage('t1', ['01_', '開発', 'メモ']),
+        tagPage('t2', ['']),
+        tagPage('t3', []),
+      ],
+    ]);
+
+    const res = await getTags();
+    expect(res.status).toBe(200);
+    const json: any = await res.json();
+    expect(json.tags).toEqual([
+      { id: 't1', name: '01_開発メモ' },
+      { id: 't2', name: '名称未設定' },
+      { id: 't3', name: '名称未設定' },
+    ]);
   });
 
   it('タグ DB が未設定なら、Notion を呼ばずに空の一覧と configured: false を返す', async () => {

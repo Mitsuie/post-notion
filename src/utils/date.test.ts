@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { formatDate } from './date';
+import { formatDate, formatFullDate } from './date';
 
 describe('formatDate', () => {
   beforeEach(() => {
@@ -22,5 +22,33 @@ describe('formatDate', () => {
 
   it('未来年の日時は年を含めて表示する', () => {
     expect(formatDate(new Date(2027, 0, 1, 0, 0).toISOString())).toBe('2027/1/1 00:00');
+  });
+
+  it('不正な日付文字列や空文字に対して NaN を含まず元の文字列を返す', () => {
+    const invalidResult = formatDate('invalid-date');
+    expect(invalidResult).toBe('invalid-date');
+    expect(invalidResult).not.toContain('NaN');
+
+    const emptyResult = formatDate('');
+    expect(emptyResult).toBe('');
+    expect(emptyResult).not.toContain('NaN');
+  });
+});
+
+describe('formatFullDate', () => {
+  it('正常な ISO 文字列を ja-JP 形式でフォーマットする', () => {
+    const d = new Date(2026, 8, 3, 7, 5, 9);
+    expect(formatFullDate(d.toISOString())).toBe(d.toLocaleString('ja-JP'));
+    expect(formatFullDate(d.toISOString())).toBe('2026/9/3 7:05:09');
+  });
+
+  it('不正な日付文字列や空文字に対して Invalid Date ではなく元の文字列を返す', () => {
+    const invalidResult = formatFullDate('invalid-date');
+    expect(invalidResult).toBe('invalid-date');
+    expect(invalidResult).not.toBe('Invalid Date');
+
+    const emptyResult = formatFullDate('');
+    expect(emptyResult).toBe('');
+    expect(emptyResult).not.toBe('Invalid Date');
   });
 });

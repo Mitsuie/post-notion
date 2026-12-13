@@ -51,4 +51,13 @@ app.route('/api/posts', postsRouter);
 app.route('/api/status', statusRouter);
 app.route('/api/config', configRouter);
 
+// 未定義の /api/* ルートは JSON の 404 を返す
+// （Node.js サーバーで SPA フォールバックへ落ちて 200 text/html が返り、フロントがセッション失効と誤検知するのを防ぐ）
+app.all('/api/*', (c) => {
+  return c.json(
+    { error: 'Not Found', message: '指定された API エンドポイントは存在しません' },
+    404
+  );
+});
+
 export default app;

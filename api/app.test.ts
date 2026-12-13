@@ -71,3 +71,34 @@ describe('セキュリティヘッダー', () => {
     expect(res.headers.get('permissions-policy')).toBe('camera=(), microphone=(), geolocation=()');
   });
 });
+
+describe('未定義 /api/* ルートの 404 JSON 応答', () => {
+  it('GET /api/unknown は 404 と JSON ボディ・セキュリティヘッダーを返す', async () => {
+    const res = await app.request(`${ORIGIN}/api/unknown`);
+    expect(res.status).toBe(404);
+    expect(res.headers.get('content-type')).toContain('application/json');
+    expect(await res.json()).toEqual({
+      error: 'Not Found',
+      message: '指定された API エンドポイントは存在しません',
+    });
+    expect(res.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(res.headers.get('x-frame-options')).toBe('DENY');
+    expect(res.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
+    expect(res.headers.get('permissions-policy')).toBe('camera=(), microphone=(), geolocation=()');
+  });
+
+  it('POST /api/unknown（同一オリジン・application/json）も 404 JSON を返す', async () => {
+    const res = await post('/api/unknown', {
+      Origin: ORIGIN,
+      'Content-Type': 'application/json',
+    }, '{}');
+    expect(res.status).toBe(404);
+    expect(res.headers.get('content-type')).toContain('application/json');
+    expect(await res.json()).toEqual({
+      error: 'Not Found',
+      message: '指定された API エンドポイントは存在しません',
+    });
+    expect(res.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(res.headers.get('x-frame-options')).toBe('DENY');
+  });
+});

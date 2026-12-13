@@ -6,6 +6,7 @@
 export function formatDate(isoString: string): string {
   try {
     const d = new Date(isoString);
+    if (Number.isNaN(d.getTime())) return isoString;
     const now = new Date();
     const year = d.getFullYear();
     const month = d.getMonth() + 1;
@@ -24,7 +25,9 @@ export function formatDate(isoString: string): string {
 // 完全日時フォーマット (ツールチップ用: "2026/9/23 00:45:00")
 export function formatFullDate(isoString: string): string {
   try {
-    return new Date(isoString).toLocaleString('ja-JP');
+    const d = new Date(isoString);
+    if (Number.isNaN(d.getTime())) return isoString;
+    return d.toLocaleString('ja-JP');
   } catch {
     return isoString;
   }

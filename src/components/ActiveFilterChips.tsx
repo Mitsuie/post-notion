@@ -63,7 +63,7 @@ export function ActiveFilterChips({
             background: 'var(--accent-light)',
             color: 'var(--accent-primary)',
             fontWeight: 500,
-            border: '1px solid rgba(var(--accent-primary-rgb, 59, 130, 246), 0.2)',
+            border: '1px solid var(--accent-border)',
           }}
         >
           <Calendar size={11} />
@@ -100,7 +100,7 @@ export function ActiveFilterChips({
             background: 'var(--accent-light)',
             color: 'var(--accent-primary)',
             fontWeight: 500,
-            border: '1px solid rgba(var(--accent-primary-rgb, 59, 130, 246), 0.2)',
+            border: '1px solid var(--accent-border)',
           }}
         >
           <Search size={11} />
@@ -140,7 +140,7 @@ export function ActiveFilterChips({
               background: 'var(--accent-light)',
               color: 'var(--accent-primary)',
               fontWeight: 500,
-              border: '1px solid rgba(var(--accent-primary-rgb, 59, 130, 246), 0.2)',
+              border: '1px solid var(--accent-border)',
             }}
           >
             <TagIcon size={11} />

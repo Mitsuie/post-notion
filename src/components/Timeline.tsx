@@ -8,6 +8,7 @@ import {
   ArrowUp,
   Filter,
   ChevronsDown,
+  AlertCircle,
 } from 'lucide-react';
 import type { Tag } from '../types';
 import { PostCard } from './PostCard';
@@ -79,6 +80,9 @@ export function Timeline({
   const {
     posts: fetchedPosts,
     isLoading,
+    isError,
+    error,
+    refetch,
     isPlaceholderData,
     fetchNextPage,
     hasNextPage,
@@ -205,6 +209,19 @@ export function Timeline({
       {isLoading && posts.length === 0 ? (
         <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '48px 0', color: 'var(--text-muted)' }}>
           <Loader2 size={24} className="animate-spin" />
+        </div>
+      ) : isError && posts.length === 0 ? (
+        /* エラー表示 */
+        <div className="glass timeline-error" role="alert">
+          <AlertCircle size={36} className="timeline-error__icon" aria-hidden="true" />
+          <p className="timeline-error__title">投稿を読み込めませんでした</p>
+          <p className="timeline-error__message">
+            {error instanceof Error && error.message ? error.message : '投稿一覧の取得に失敗しました'}
+          </p>
+          <button type="button" className="retry-btn" onClick={() => refetch()}>
+            <RefreshCw size={13} aria-hidden="true" />
+            再試行
+          </button>
         </div>
       ) : posts.length === 0 ? (
         /* Empty State */

@@ -49,6 +49,9 @@ export function usePostsQuery(params: PostsQueryParams) {
   return {
     posts,
     isLoading: postsQuery.isLoading || isRestoring,
+    isError: postsQuery.isError,
+    error: postsQuery.error,
+    refetch: postsQuery.refetch,
     isPlaceholderData: postsQuery.isPlaceholderData,
     fetchNextPage: postsQuery.fetchNextPage,
     hasNextPage: postsQuery.hasNextPage,

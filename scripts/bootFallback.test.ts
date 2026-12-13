@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { describe, expect, it, vi } from 'vitest';
-import { STORAGE_KEYS } from '../src/utils/storage.ts';
+import { STORAGE_KEYS } from '../src/utils/storageKeys.ts';
 import { extractInlineScripts } from './csp.ts';
 
 function readIndexHtml(): string {

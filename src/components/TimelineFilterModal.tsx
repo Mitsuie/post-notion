@@ -17,16 +17,15 @@ const KEYWORD_DEBOUNCE_MS = 300;
  * タイトルのキーワード入力欄（入力は 300ms デバウンスしてから filter.keyword に反映する）
  */
 function KeywordInput({ keyword, onChange }: { keyword: string; onChange: (keyword: string) => void }) {
-  const [value, setValue] = useState(keyword);
-
-  // チップからの解除など、外部で変更されたキーワードを入力欄に反映
-  useEffect(() => {
-    setValue(keyword);
-  }, [keyword]);
+  const [draft, setDraft] = useState<{ base: string; value: string } | null>(null);
+  const value = draft && draft.base === keyword ? draft.value : keyword;
 
   useEffect(() => {
     if (value === keyword) return;
-    const timer = setTimeout(() => onChange(value), KEYWORD_DEBOUNCE_MS);
+    const timer = setTimeout(() => {
+      setDraft(null);
+      onChange(value);
+    }, KEYWORD_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [value, keyword, onChange]);
 
@@ -36,7 +35,7 @@ function KeywordInput({ keyword, onChange }: { keyword: string; onChange: (keywo
       <input
         type="search"
         value={value}
-        onChange={(e) => setValue(e.target.value)}
+        onChange={(e) => setDraft({ base: keyword, value: e.target.value })}
         placeholder="タイトルに含む文字で検索..."
         aria-label="タイトルのキーワード"
         maxLength={MAX_KEYWORD_LENGTH}
@@ -46,7 +45,7 @@ function KeywordInput({ keyword, onChange }: { keyword: string; onChange: (keywo
         <button
           type="button"
           onClick={() => {
-            setValue('');
+            setDraft(null);
             onChange('');
           }}
           aria-label="キーワードをクリア"

@@ -34,32 +34,19 @@ export function InputBar({
 }: InputBarProps) {
   const [content, setContent] = useState('');
   const [body, setBody] = useState('');
-  const [isPinned, setIsPinned] = useState(defaultPinned);
-  const [linkDailyReport, setLinkDailyReport] = useState(isDailyReportConfigured && defaultDailyReport);
+  const [pinnedOverride, setPinnedOverride] = useState<boolean | null>(null);
+  const [dailyReportOverride, setDailyReportOverride] = useState<boolean | null>(null);
   const [selectedTags, setSelectedTags] = useState<Tag[]>([]);
+
+  // 明示的な上書き（ユーザー操作・下書き復元）がなければ設定のデフォルト値に追従する
+  const isPinned = pinnedOverride ?? defaultPinned;
+  const linkDailyReport = isDailyReportConfigured ? (dailyReportOverride ?? defaultDailyReport) : false;
 
   // タグ選択の必須化判定（タグDB設定済みかつ登録タグが存在する場合のみ有効）
   const isTagRequired = Boolean(requireTag && isTagsConfigured && availableTags.length > 0);
   const isTitleEmpty = !content.trim();
   const isTagMissing = isTagRequired && selectedTags.length === 0;
   const isSubmitDisabled = isTitleEmpty || isTagMissing || Boolean(isSubmitting);
-
-  // 入力が空（下書き入力前または送信後）の場合に設定変更をリアルタイム同期
-  const isCleanInput = !content.trim() && !body.trim() && selectedTags.length === 0;
-
-  useEffect(() => {
-    if (isCleanInput) {
-      setIsPinned(defaultPinned);
-    }
-  }, [defaultPinned, isCleanInput]);
-
-  useEffect(() => {
-    if (!isDailyReportConfigured) {
-      setLinkDailyReport(false);
-    } else if (isCleanInput) {
-      setLinkDailyReport(defaultDailyReport);
-    }
-  }, [isDailyReportConfigured, defaultDailyReport, isCleanInput]);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const bodyTextareaRef = useRef<HTMLTextAreaElement>(null);
@@ -73,8 +60,8 @@ export function InputBar({
       const { title, body: restoredBody, pinned, linkDailyReport: restoredLinkDailyReport, tags } = values;
       if (title) setContent((prev) => prev || title);
       if (restoredBody) setBody((prev) => prev || restoredBody);
-      if (pinned !== undefined) setIsPinned(pinned);
-      if (restoredLinkDailyReport !== undefined) setLinkDailyReport(restoredLinkDailyReport);
+      if (pinned !== undefined) setPinnedOverride(pinned);
+      if (restoredLinkDailyReport !== undefined) setDailyReportOverride(restoredLinkDailyReport);
       if (tags.length > 0) setSelectedTags(tags);
     });
   }, [restoreDraft, isDailyReportConfigured, defaultPinned, defaultDailyReport]);
@@ -118,8 +105,8 @@ export function InputBar({
     setContent('');
     setBody('');
     setSelectedTags([]);
-    setIsPinned(defaultPinned);
-    setLinkDailyReport(isDailyReportConfigured ? defaultDailyReport : false);
+    setPinnedOverride(null);
+    setDailyReportOverride(null);
     clearDraft();
 
     setTimeout(() => {
@@ -141,8 +128,8 @@ export function InputBar({
           setContent(pendingInput.content);
           setBody(pendingInput.body);
           setSelectedTags(pendingInput.selectedTags);
-          setIsPinned(pendingInput.isPinned);
-          setLinkDailyReport(pendingInput.linkDailyReport);
+          setPinnedOverride(pendingInput.isPinned);
+          setDailyReportOverride(pendingInput.linkDailyReport);
           saveDraftNow({
             title: pendingInput.content,
             body: pendingInput.body,
@@ -330,7 +317,7 @@ export function InputBar({
           <button
             type="button"
             className="chip-btn chip-btn-lg chip-btn-pin mobile-icon-btn"
-            onClick={() => setIsPinned(!isPinned)}
+            onClick={() => setPinnedOverride(!isPinned)}
             aria-pressed={isPinned}
             title={isPinned ? 'ピン固定を解除' : 'タイムライン最上部にピン固定'}
           >
@@ -344,7 +331,7 @@ export function InputBar({
             <button
               type="button"
               className="chip-btn chip-btn-lg mobile-icon-btn"
-              onClick={() => setLinkDailyReport(!linkDailyReport)}
+              onClick={() => setDailyReportOverride(!linkDailyReport)}
               aria-pressed={linkDailyReport}
               title={linkDailyReport ? '当日の日報ページに自動連携（クリックで解除）' : '日報への連携をスキップ（クリックで連携）'}
             >

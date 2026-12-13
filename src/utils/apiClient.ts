@@ -157,7 +157,7 @@ export async function apiFetch<T = unknown>(
   try {
     return JSON.parse(text) as T;
   } catch (err) {
-    console.error('[apiClient] JSONパース失敗:', text);
-    throw new Error('APIレスポンスのJSON解析に失敗しました');
+    console.error('[apiClient] JSONパース失敗:', text, err);
+    throw new Error('APIレスポンスのJSON解析に失敗しました', { cause: err });
   }
 }

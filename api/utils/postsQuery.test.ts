@@ -139,7 +139,7 @@ describe('キーワード検索（q）', () => {
 
   it('タイトルの contains 条件を and に加える', () => {
     const query = buildPostsQuery(params({ q: 'notion', tags: [TAG_A] }), { ...SCHEMA, titleKey: 'Name' })!;
-    expect(query.filter.and).toContainEqual({ property: 'Name', title: { contains: 'notion' } });
-    expect(query.filter.and).toHaveLength(2);
+    expect(query.filter!.and).toContainEqual({ property: 'Name', title: { contains: 'notion' } });
+    expect(query.filter!.and).toHaveLength(2);
   });
 });

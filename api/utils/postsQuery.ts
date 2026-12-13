@@ -64,8 +64,7 @@ export function buildPostsQuery(
   params: PostsQueryParams,
   schema: Partial<Pick<PostsSchema, 'titleKey' | 'tagsKey' | 'pinnedKey'>>
 ): {
-  // 既存テストが filter.and を絞り込まずに参照するため any とする（中身は FilterCondition で型付けしている）
-  filter?: any;
+  filter?: { and: FilterCondition[] };
   sorts: QuerySort[];
   start_cursor?: string;
 } | null {

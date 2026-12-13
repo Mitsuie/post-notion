@@ -193,8 +193,7 @@ export function createCodeBlock(code: string, info: string): NotionBlock {
 }
 
 // Markdown文字列をNotionネイティブ階層ブロック構造（children）へ変換
-// 戻り値の any は、既存テストがブロック種別を絞り込まずに本文（blocks[0].paragraph など）を参照するため
-export function parseMarkdownToNotionBlocks(markdown: string): any[] {
+export function parseMarkdownToNotionBlocks(markdown: string): NotionBlock[] {
   if (!markdown || !markdown.trim()) return [];
 
   const lines = markdown.split('\n');

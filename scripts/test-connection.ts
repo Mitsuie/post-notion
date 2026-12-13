@@ -28,17 +28,40 @@ function loadDevVars(): Record<string, string> {
   return vars;
 }
 
+type RichTextPlain = { plain_text: string };
+type PropertyMeta = { type: string; title?: RichTextPlain[] };
+type DatabaseLike = { title?: RichTextPlain[]; data_sources?: Array<{ id: string; name?: string }> };
+type DataSourceLike = { properties?: Record<string, PropertyMeta> };
+type PageLike = { id: string; properties: Record<string, PropertyMeta> };
+
+function extractPageTitle(properties: Record<string, PropertyMeta>): string {
+  const titleKey = Object.keys(properties).find((k) => properties[k].type === 'title');
+  return (titleKey ? properties[titleKey]?.title?.map((t) => t.plain_text).join('') : '') || '未設定';
+}
+
+function logNotionAccessError(label: string, error: unknown): void {
+  const message = error instanceof Error ? error.message : String(error);
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error
+      ? (error as { code?: unknown }).code
+      : undefined;
+  console.error(`❌ ${label}へのアクセス失敗:`, message);
+  if (code === 'object_not_found') {
+    console.error('   👉 原因: Database IDが誤っているか、該当DBにインテグレーションの「コネクトの追加」が行われていません。');
+  }
+}
+
 // データベース ID からタイトル・先頭のデータソース・プロパティ定義を取得する（Notion API 2025-09-03 以降）
 async function inspectDatabase(notion: Client, databaseId: string) {
-  const db: any = await notion.databases.retrieve({ database_id: databaseId });
-  const sources: Array<{ id: string; name?: string }> = db.data_sources ?? [];
+  const db = (await notion.databases.retrieve({ database_id: databaseId })) as unknown as DatabaseLike;
+  const sources = db.data_sources ?? [];
   if (sources.length === 0) throw new Error('データソースが見つかりません');
   if (sources.length > 1) console.log(`⚠️ データソースが ${sources.length} 件あります。先頭（${sources[0].name ?? sources[0].id}）を使用します。`);
-  const dataSource: any = await notion.dataSources.retrieve({ data_source_id: sources[0].id });
+  const dataSource = (await notion.dataSources.retrieve({ data_source_id: sources[0].id })) as unknown as DataSourceLike;
   return {
-    title: db.title?.map((t: any) => t.plain_text).join('') || '名称未設定',
+    title: db.title?.map((t) => t.plain_text).join('') || '名称未設定',
     dataSourceId: sources[0].id,
-    properties: (dataSource.properties ?? {}) as Record<string, any>,
+    properties: dataSource.properties ?? {},
   };
 }
 
@@ -75,16 +98,12 @@ async function testNotion() {
         page_size: 10,
       });
       console.log(`✅ タグ取得成功 (取得件数: ${tagsQuery.results.length}件):`);
-      tagsQuery.results.forEach((page: any, index) => {
-        const titleKey = Object.keys(page.properties).find((k) => page.properties[k].type === 'title');
-        const name = (titleKey ? page.properties[titleKey]?.title?.map((t: any) => t.plain_text).join('') : '') || '未設定';
+      (tagsQuery.results as unknown as PageLike[]).forEach((page, index) => {
+        const name = extractPageTitle(page.properties);
         console.log(`   [${index + 1}] ID: ${page.id.slice(0, 8)}... | 名前: ${name}`);
       });
-    } catch (error: any) {
-      console.error('❌ タグ管理DBへのアクセス失敗:', error.message);
-      if (error.code === 'object_not_found') {
-        console.error('   👉 原因: Database IDが誤っているか、該当DBにインテグレーションの「コネクトの追加」が行われていません。');
-      }
+    } catch (error: unknown) {
+      logNotionAccessError('タグ管理DB', error);
     }
   }
 
@@ -95,7 +114,7 @@ async function testNotion() {
     console.log('✅ Posts DBの取得成功:', postsDb.title);
     console.log('📋 検出されたプロパティ一覧:');
     for (const [key, val] of Object.entries(postsDb.properties)) {
-      console.log(`   - ${key} (${(val as any).type})`);
+      console.log(`   - ${key} (${val.type})`);
     }
 
     const postsQuery = await notion.dataSources.query({
@@ -103,11 +122,8 @@ async function testNotion() {
       page_size: 5,
     });
     console.log(`✅ 投稿一覧の取得成功 (既存投稿: ${postsQuery.results.length}件)`);
-  } catch (error: any) {
-    console.error('❌ Posts DBへのアクセス失敗:', error.message);
-    if (error.code === 'object_not_found') {
-      console.error('   👉 原因: Database IDが誤っているか、該当DBにインテグレーションの「コネクトの追加」が行われていません。');
-    }
+  } catch (error: unknown) {
+    logNotionAccessError('Posts DB', error);
   }
 
   // 3. 日報データベース (DB_日報) のテスト (任意)
@@ -121,7 +137,7 @@ async function testNotion() {
       console.log('✅ 日報DBの取得成功:', dailyDb.title);
       console.log('📋 検出されたプロパティ一覧:');
       for (const [key, val] of Object.entries(dailyDb.properties)) {
-        console.log(`   - ${key} (${(val as any).type})`);
+        console.log(`   - ${key} (${val.type})`);
       }
 
       // 本日の日付（JST: YYYY-MM-DD）で日報ページを検索
@@ -144,18 +160,14 @@ async function testNotion() {
       });
 
       if (dailyQuery.results.length > 0) {
-        const page: any = dailyQuery.results[0];
-        const titleKey = Object.keys(page.properties).find((k) => page.properties[k].type === 'title');
-        const title = titleKey ? page.properties[titleKey]?.title?.map((t: any) => t.plain_text).join('') : '未設定';
+        const page = dailyQuery.results[0] as unknown as PageLike;
+        const title = extractPageTitle(page.properties);
         console.log(`✅ 本日の日報ページを検出: ID=${page.id.slice(0, 8)}... | タイトル: "${title}"`);
       } else {
         console.log(`ℹ️ 本日の日報ページは見つかりませんでした（スキップ対象となります）`);
       }
-    } catch (error: any) {
-      console.error('❌ 日報DBへのアクセス失敗:', error.message);
-      if (error.code === 'object_not_found') {
-        console.error('   👉 原因: Database IDが誤っているか、該当DBにインテグレーションの「コネクトの追加」が行われていません。');
-      }
+    } catch (error: unknown) {
+      logNotionAccessError('日報DB', error);
     }
   }
 

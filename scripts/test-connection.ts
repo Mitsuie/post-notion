@@ -36,7 +36,7 @@ async function inspectDatabase(notion: Client, databaseId: string) {
   if (sources.length > 1) console.log(`⚠️ データソースが ${sources.length} 件あります。先頭（${sources[0].name ?? sources[0].id}）を使用します。`);
   const dataSource: any = await notion.dataSources.retrieve({ data_source_id: sources[0].id });
   return {
-    title: db.title?.[0]?.plain_text || '名称未設定',
+    title: db.title?.map((t: any) => t.plain_text).join('') || '名称未設定',
     dataSourceId: sources[0].id,
     properties: (dataSource.properties ?? {}) as Record<string, any>,
   };
@@ -77,7 +77,7 @@ async function testNotion() {
       console.log(`✅ タグ取得成功 (取得件数: ${tagsQuery.results.length}件):`);
       tagsQuery.results.forEach((page: any, index) => {
         const titleKey = Object.keys(page.properties).find((k) => page.properties[k].type === 'title');
-        const name = titleKey ? page.properties[titleKey]?.title?.[0]?.plain_text : '未設定';
+        const name = (titleKey ? page.properties[titleKey]?.title?.map((t: any) => t.plain_text).join('') : '') || '未設定';
         console.log(`   [${index + 1}] ID: ${page.id.slice(0, 8)}... | 名前: ${name}`);
       });
     } catch (error: any) {

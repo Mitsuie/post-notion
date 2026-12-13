@@ -20,11 +20,15 @@ function getLatestEnv(): Record<string, string | undefined> {
   if (fs.existsSync(envPath)) {
     try {
       fileEnv = dotenv.parse(fs.readFileSync(envPath, 'utf-8'));
-    } catch {}
+    } catch (error) {
+      console.warn('[server] .env の読み込みに失敗しました:', error);
+    }
   } else if (fs.existsSync(devVarsPath)) {
     try {
       fileEnv = dotenv.parse(fs.readFileSync(devVarsPath, 'utf-8'));
-    } catch {}
+    } catch (error) {
+      console.warn('[server] .dev.vars の読み込みに失敗しました:', error);
+    }
   }
 
   return {
@@ -74,7 +78,7 @@ serverApp.use('/api/*', async (c, next) => {
   const current = (c.env || {}) as Partial<Bindings>;
   const latest = getLatestEnv();
 
-  // @ts-ignore
+  // Hono の c.env に Node.js 実行時の .env/.dev.vars の最新値を注入する
   c.env = {
     NOTION_API_KEY: (current.NOTION_API_KEY ?? latest.NOTION_API_KEY ?? '').trim(),
     NOTION_POSTS_DATABASE_ID: (current.NOTION_POSTS_DATABASE_ID ?? latest.NOTION_POSTS_DATABASE_ID ?? '').trim(),

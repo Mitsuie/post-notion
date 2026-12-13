@@ -76,7 +76,7 @@ describe('parseMarkdownToNotionBlocks', () => {
       'paragraph',
     ]);
     expect(blocks.every((b) => b.object === 'block')).toBe(true);
-    expect(blocks[5].to_do.checked).toBe(true);
+    expect(blocks[5].to_do!.checked).toBe(true);
     expect(textOf(blocks[7])).toBe('text');
   });
 
@@ -108,7 +108,7 @@ describe('parseMarkdownToNotionBlocks', () => {
   it('子を持たないブロックには children プロパティを残さない', () => {
     const blocks = parseMarkdownToNotionBlocks(['- a', 'text'].join('\n'));
     for (const b of blocks) {
-      expect('children' in b[b.type]).toBe(false);
+      expect('children' in b[b.type]!).toBe(false);
     }
   });
 
@@ -116,7 +116,7 @@ describe('parseMarkdownToNotionBlocks', () => {
     const blocks = parseMarkdownToNotionBlocks(['- a', '', '  - b'].join('\n'));
     expect(blocks).toHaveLength(3);
     expect(blocks[1].type).toBe('paragraph');
-    expect(blocks[1].paragraph.rich_text).toEqual([]);
+    expect(blocks[1].paragraph!.rich_text).toEqual([]);
     expect(textOf(blocks[2])).toBe('b');
   });
 
@@ -133,7 +133,7 @@ describe('parseMarkdownToNotionBlocks', () => {
   it('2,000 文字を超える行は rich_text の複数要素に分割する', () => {
     const blocks = parseMarkdownToNotionBlocks('x'.repeat(5000));
     expect(blocks).toHaveLength(1);
-    const lengths = blocks[0].paragraph.rich_text.map((t: any) => t.text.content.length);
+    const lengths = blocks[0].paragraph!.rich_text!.map((t: any) => t.text.content.length);
     expect(lengths).toEqual([2000, 2000, 1000]);
   });
 
@@ -164,7 +164,7 @@ describe('インライン装飾・コードブロック・区切り線', () => {
   it('各ブロックの本文でインライン装飾を解釈する', () => {
     const [item] = parseMarkdownToNotionBlocks('- **重要** な [資料](https://example.com)');
     expect(item.type).toBe('bulleted_list_item');
-    expect(item.bulleted_list_item.rich_text).toEqual([
+    expect(item.bulleted_list_item!.rich_text).toEqual([
       { type: 'text', text: { content: '重要' }, annotations: { bold: true } },
       { type: 'text', text: { content: ' な ' } },
       { type: 'text', text: { content: '資料', link: { url: 'https://example.com' } } },
@@ -175,9 +175,9 @@ describe('インライン装飾・コードブロック・区切り線', () => {
     const md = ['前', '```ts', 'const a = 1;', '', '- not list', '**not bold**', '```', '後'].join('\n');
     const blocks = parseMarkdownToNotionBlocks(md);
     expect(blocks.map((b) => b.type)).toEqual(['paragraph', 'code', 'paragraph']);
-    expect(blocks[1].code.language).toBe('typescript');
+    expect(blocks[1].code!.language).toBe('typescript');
     expect(textOf(blocks[1])).toBe('const a = 1;\n\n- not list\n**not bold**');
-    expect(blocks[1].code.rich_text.every((t: any) => t.annotations === undefined)).toBe(true);
+    expect(blocks[1].code!.rich_text!.every((t: any) => t.annotations === undefined)).toBe(true);
   });
 
   it('リスト中のフェンスはネストを解除してルートに置く', () => {
@@ -189,14 +189,14 @@ describe('インライン装飾・コードブロック・区切り線', () => {
   it('閉じていないフェンスは末尾までをコードとして扱う', () => {
     const blocks = parseMarkdownToNotionBlocks(['```python', 'print(1)', '# not heading'].join('\n'));
     expect(blocks).toHaveLength(1);
-    expect(blocks[0].code.language).toBe('python');
+    expect(blocks[0].code!.language).toBe('python');
     expect(textOf(blocks[0])).toBe('print(1)\n# not heading');
   });
 
   it('空のコードブロックと 2,000 文字を超えるコード', () => {
-    expect(parseMarkdownToNotionBlocks('```\n```')[0].code.rich_text).toEqual([]);
+    expect(parseMarkdownToNotionBlocks('```\n```')[0].code!.rich_text).toEqual([]);
     const long = parseMarkdownToNotionBlocks(`\`\`\`\n${'x'.repeat(4500)}\n\`\`\``)[0];
-    expect(long.code.rich_text.map((t: any) => t.text.content.length)).toEqual([2000, 2000, 500]);
+    expect(long.code!.rich_text!.map((t: any) => t.text.content.length)).toEqual([2000, 2000, 500]);
   });
 
   it('言語指定を Notion の言語名へ変換し、対応外・未指定は plain text にする', () => {

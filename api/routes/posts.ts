@@ -193,7 +193,10 @@ postsRouter.post('/', async (c) => {
     // Markdown本文をNotionネイティブ階層ブロック（children）へ変換し、100件ずつに分割
     const blockChunks =
       payload.body && payload.body.trim()
-        ? chunk(parseMarkdownToNotionBlocks(payload.body), CHILDREN_MAX)
+        ? chunk(
+            parseMarkdownToNotionBlocks(payload.body) as unknown as NonNullable<CreatePageParameters['children']>,
+            CHILDREN_MAX
+          )
         : [];
 
     // ページ作成時は先頭の100件のみ渡す

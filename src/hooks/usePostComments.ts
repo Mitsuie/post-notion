@@ -1,18 +1,23 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import type { PostComment, CreateCommentInput } from '../types';
+import type {
+  PostComment,
+  CreateCommentInput,
+  PostCommentsResponse,
+  CreatePostCommentResponse,
+} from '../types';
 import { apiFetch } from '../utils/apiClient';
 import { POSTS_QUERY_KEY, updatePost, snapshotPosts, restorePosts } from '../utils/postsCache';
 
 export function usePostComments(postId: string | null) {
   const queryClient = useQueryClient();
 
-  return useQuery<{ comments: PostComment[]; commentsCount?: number }>({
+  return useQuery<PostCommentsResponse>({
     queryKey: ['post-comments', postId],
     queryFn: async () => {
       if (!postId) {
         throw new Error('Post ID is required');
       }
-      const data = await apiFetch<{ comments: PostComment[]; commentsCount?: number }>(
+      const data = await apiFetch<PostCommentsResponse>(
         `/api/posts/${postId}/comments`
       );
 
@@ -34,7 +39,7 @@ export function useCreateComment(postId: string) {
 
   return useMutation({
     mutationFn: async (input: CreateCommentInput) => {
-      return apiFetch<{ comment: PostComment; commentsCount?: number }>(
+      return apiFetch<CreatePostCommentResponse>(
         `/api/posts/${postId}/comments`,
         {
           method: 'POST',
@@ -47,7 +52,7 @@ export function useCreateComment(postId: string) {
       await queryClient.cancelQueries({ queryKey: ['post-comments', postId] });
       await queryClient.cancelQueries({ queryKey: POSTS_QUERY_KEY });
 
-      const previousComments = queryClient.getQueryData<{ comments: PostComment[] }>([
+      const previousComments = queryClient.getQueryData<PostCommentsResponse>([
         'post-comments',
         postId,
       ]);
@@ -66,7 +71,7 @@ export function useCreateComment(postId: string) {
         isOptimistic: true,
       };
 
-      queryClient.setQueryData<{ comments: PostComment[] }>(['post-comments', postId], (old) => {
+      queryClient.setQueryData<PostCommentsResponse>(['post-comments', postId], (old) => {
         const currentList = old?.comments || [];
         return {
           comments: [...currentList, optimisticComment],

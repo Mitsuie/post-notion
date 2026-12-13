@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import type { Client } from '@notionhq/client';
-import type { Bindings } from '../types.ts';
+import type { Bindings, StatusData } from '../types.ts';
 import { getNotionClient, validateEnv } from '../notion.ts';
 import { filterUsedPostsProperties, queryAll } from '../utils/notion.ts';
 import { pickDataSource } from '../utils/schema.ts';
@@ -68,7 +68,7 @@ statusRouter.get('/', async (c) => {
         title: '日報DB',
         error: (env.NOTION_DAILY_REPORT_DATABASE_ID && env.NOTION_DAILY_REPORT_DATABASE_ID.trim()) ? '環境変数が未設定です' : undefined,
       },
-    });
+    } satisfies StatusData);
   }
 
   const notion = getNotionClient(env.NOTION_API_KEY);
@@ -181,6 +181,6 @@ statusRouter.get('/', async (c) => {
     postsDb,
     tagsDb,
     dailyReportDb,
-  });
+  } satisfies StatusData);
 
 });

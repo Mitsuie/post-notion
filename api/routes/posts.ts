@@ -10,10 +10,15 @@ import type {
 import type {
   Bindings,
   PostItem,
+  PostsPageResponse,
   CreatePostPayload,
+  CreatePostResult,
   UpdatePostPayload,
+  PostBlocksResponse,
   CommentItem,
   CreateCommentPayload,
+  CommentsResponse,
+  CreateCommentResponse,
 } from '../types.ts';
 import { getNotionClient, validateEnv } from '../notion.ts';
 import { mapPageToPost } from '../utils/postMapper.ts';
@@ -75,7 +80,7 @@ postsRouter.get('/', async (c) => {
     const query = buildPostsQuery(params, schema);
     // タグ条件があるのにタグプロパティが存在しない場合は該当なし
     if (!query) {
-      return c.json({ posts: [], nextCursor: null, hasMore: false });
+      return c.json({ posts: [], nextCursor: null, hasMore: false } satisfies PostsPageResponse);
     }
 
     const response = await notion.dataSources.query({
@@ -91,7 +96,7 @@ postsRouter.get('/', async (c) => {
       posts,
       nextCursor: response.next_cursor,
       hasMore: response.has_more,
-    });
+    } satisfies PostsPageResponse);
   } catch (error: unknown) {
     console.error('Failed to fetch posts from Notion:', error);
     const { status, message } = toClientError(error, '投稿一覧の取得に失敗しました');
@@ -224,7 +229,7 @@ postsRouter.post('/', async (c) => {
       id: createdPage.id,
       dailyReportLinked,
       warning: warnings.length > 0 ? warnings.join('\n') : undefined,
-    });
+    } satisfies CreatePostResult);
   } catch (error: unknown) {
     console.error('Failed to create post in Notion:', error);
     // Notion 側でプロパティ名が変更された可能性があるため、次回はスキーマを取得し直す
@@ -340,7 +345,7 @@ postsRouter.get('/:id/blocks', async (c) => {
     return c.json({
       markdown: mdString.parent || '',
       url: page.url || `https://notion.so/${id.replace(/-/g, '')}`,
-    });
+    } satisfies PostBlocksResponse);
   } catch (error: unknown) {
     console.error(`Failed to fetch blocks for post ${id}:`, error);
     const { status, message } = toClientError(error, '本文の取得に失敗しました');
@@ -386,7 +391,7 @@ postsRouter.get('/:id/comments', async (c) => {
 
     // 上限ページ数で打ち切った場合は実数が分からないため、件数を同期せず返さない
     if (truncated) {
-      return c.json({ comments });
+      return c.json({ comments } satisfies CommentsResponse);
     }
 
     const actualCount = results.length;
@@ -394,7 +399,7 @@ postsRouter.get('/:id/comments', async (c) => {
     // ハイブリッド補正: Notionページの「コメント追加回数」プロパティと実数を同期
     await syncCommentsCount(notion, id, actualCount, page);
 
-    return c.json({ comments, commentsCount: actualCount });
+    return c.json({ comments, commentsCount: actualCount } satisfies CommentsResponse);
   } catch (error: unknown) {
     console.error(`Failed to fetch comments for post ${id}:`, error);
     const { status, message } = toClientError(error, 'コメントの取得に失敗しました');
@@ -479,7 +484,7 @@ postsRouter.post('/:id/comments', async (c) => {
     // コメント追加回数のインクリメント
     const updatedCount = await incrementCommentsCount(notion, id, page);
 
-    return c.json({ comment: resultItem, commentsCount: updatedCount }, 201);
+    return c.json({ comment: resultItem, commentsCount: updatedCount } satisfies CreateCommentResponse, 201);
   } catch (error: unknown) {
     console.error(`Failed to create comment for post ${id}:`, error);
     const { status, message } = toClientError(error, 'コメントの送信に失敗しました');

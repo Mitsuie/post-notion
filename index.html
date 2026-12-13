@@ -211,28 +211,50 @@
 
       // 再ログイン処理
       window.reauthAndReload = function() {
-        window.location.reload(true);
+        window.location.reload();
       };
+
+      function reloadWithBuster() {
+        try {
+          var url = new URL(window.location.href);
+          url.searchParams.set('_reload', String(Date.now()));
+          window.location.href = url.toString();
+        } catch (e) {
+          window.location.reload();
+        }
+      }
 
       // キャッシュ初期化＆再接続
       window.clearCacheAndReload = function() {
-        if ('serviceWorker' in navigator) {
-          navigator.serviceWorker.getRegistrations().then(function(registrations) {
-            for (var i = 0; i < registrations.length; i++) {
-              registrations[i].unregister();
-            }
-          });
-        }
-        if ('caches' in window) {
-          caches.keys().then(function(names) {
-            for (var i = 0; i < names.length; i++) {
-              caches.delete(names[i]);
-            }
-            window.location.reload(true);
-          });
-        } else {
-          window.location.reload(true);
-        }
+        try {
+          localStorage.removeItem('post-notion-query-cache');
+        } catch (e) {}
+
+        var tasks = [];
+        try {
+          if ('serviceWorker' in navigator && navigator.serviceWorker) {
+            tasks.push(
+              navigator.serviceWorker.getRegistrations().then(function(registrations) {
+                return Promise.all(registrations.map(function(r) {
+                  return r.unregister();
+                }));
+              }).catch(function() {})
+            );
+          }
+        } catch (e) {}
+        try {
+          if ('caches' in window && window.caches) {
+            tasks.push(
+              window.caches.keys().then(function(names) {
+                return Promise.all(names.map(function(name) {
+                  return window.caches.delete(name);
+                }));
+              }).catch(function() {})
+            );
+          }
+        } catch (e) {}
+
+        return Promise.all(tasks).then(reloadWithBuster, reloadWithBuster);
       };
 
       // ボタンの処理（CSP ではインラインのイベントハンドラをハッシュで許可できないため、ここで登録する）

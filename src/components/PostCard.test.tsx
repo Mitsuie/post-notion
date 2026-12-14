@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { Post } from '../types';
+import type { Post, Tag } from '../types';
 import { ToastProvider } from './Toast';
 import { PostCard } from './PostCard';
 
@@ -23,7 +23,12 @@ function renderPostCard(
   post: Post,
   onTogglePin = vi.fn(),
   onArchive = vi.fn(),
-  onUpdateTitle = vi.fn()
+  onUpdateTitle = vi.fn(),
+  options: {
+    availableTags?: Tag[];
+    selectedTagIds?: string[];
+    onToggleTag?: (tagId: string) => void;
+  } = {}
 ) {
   const queryClient = new QueryClient({
     defaultOptions: {
@@ -41,10 +46,12 @@ function renderPostCard(
         <ToastProvider>
           <PostCard
             post={post}
-            availableTags={[]}
+            availableTags={options.availableTags ?? []}
+            selectedTagIds={options.selectedTagIds}
             onTogglePin={onTogglePin}
             onArchive={onArchive}
             onUpdateTitle={onUpdateTitle}
+            onToggleTag={options.onToggleTag}
           />
         </ToastProvider>
       </QueryClientProvider>
@@ -146,5 +153,51 @@ describe('PostCard モバイル表示のカード下部ボタン表記', () => {
     expect(replyDesktopLabel).toBe('返信');
     expect(replyMobileLabel).toBe('返信');
     expect(commentsMobileLabel).not.toBe(replyMobileLabel);
+  });
+});
+
+describe('PostCard タグバッジによる絞り込みトグル', () => {
+  const availableTags: Tag[] = [
+    { id: 'tag-1', name: '仕事' },
+    { id: 'tag-2', name: 'メモ' },
+  ];
+
+  it('onToggleTag と selectedTagIds を渡すとタグが button になり、選択状態が aria-pressed に反映されクリックで onToggleTag が呼ばれる', () => {
+    const onToggleTag = vi.fn();
+    const post = makePost('post-tags', {
+      tags: [{ id: 'tag-1' }, { id: 'tag-2' }],
+    });
+
+    renderPostCard(post, vi.fn(), vi.fn(), vi.fn(), {
+      availableTags,
+      selectedTagIds: ['tag-1'],
+      onToggleTag,
+    });
+
+    const selectedBtn = screen.getByRole('button', { name: '#仕事' });
+    const unselectedBtn = screen.getByRole('button', { name: '#メモ' });
+
+    expect(selectedBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(selectedBtn.getAttribute('title')).toBe('#仕事 の絞り込みを解除');
+    expect(unselectedBtn.getAttribute('aria-pressed')).toBe('false');
+    expect(unselectedBtn.getAttribute('title')).toBe('#メモ で絞り込む');
+
+    fireEvent.click(selectedBtn);
+    fireEvent.click(unselectedBtn);
+
+    expect(onToggleTag).toHaveBeenNthCalledWith(1, 'tag-1');
+    expect(onToggleTag).toHaveBeenNthCalledWith(2, 'tag-2');
+  });
+
+  it('onToggleTag が未指定の場合は従来通り span として描画される', () => {
+    const post = makePost('post-tags-static', {
+      tags: [{ id: 'tag-1', name: '仕事' }],
+    });
+
+    renderPostCard(post);
+
+    expect(screen.queryByRole('button', { name: '#仕事' })).toBeNull();
+    const tagSpan = screen.getByText('#仕事');
+    expect(tagSpan.tagName).toBe('SPAN');
   });
 });

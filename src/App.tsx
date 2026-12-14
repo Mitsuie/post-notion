@@ -202,17 +202,7 @@ export default function App() {
   const hasDraft = isSessionExpired && checkHasDraft();
 
   return (
-    <div
-      style={{
-        maxWidth: '640px',
-        margin: '0 auto',
-        paddingTop: 'var(--app-safe-top)',
-        paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 24px)',
-        paddingLeft: 'max(env(safe-area-inset-left, 0px), 16px)',
-        paddingRight: 'max(env(safe-area-inset-right, 0px), 16px)',
-        minHeight: '100dvh',
-      }}
-    >
+    <div className="app-shell">
       {/* セッション失効モーダル */}
       <SessionExpiredModal
         isOpen={isSessionExpired}
@@ -222,19 +212,10 @@ export default function App() {
       />
 
       {/* ヘッダー */}
-      <header
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: '20px',
-          paddingBottom: '12px',
-          borderBottom: '1px solid var(--border-color)',
-        }}
-      >
+      <header className="app-header">
         <div>
           <Logo size="md" />
-          <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '4px' }}>
+          <p className="app-header__subtitle">
             パーソナルSNS風ナレッジ収集基盤
           </p>
         </div>

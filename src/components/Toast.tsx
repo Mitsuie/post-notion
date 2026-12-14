@@ -88,7 +88,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           className={`toast toast--${toast.type}`}
           role={toast.type === 'info' ? 'status' : 'alert'}
         >
-          <Icon size={16} aria-hidden="true" style={{ flexShrink: 0 }} />
+          <Icon size={16} aria-hidden="true" className="toast__icon" />
           <span>{toast.message}</span>
           <button type="button" className="toast__close" onClick={dismiss} aria-label="通知を閉じる">
             <X size={14} aria-hidden="true" />

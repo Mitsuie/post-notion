@@ -57,57 +57,25 @@ export function TagPicker({
   });
 
   return (
-    <div style={{ position: 'relative' }} ref={pickerRef}>
+    <div className="tag-picker" ref={pickerRef}>
       <button
         ref={triggerRef}
         type="button"
-        className="mobile-icon-btn"
+        className="mobile-icon-btn tag-picker__trigger"
         onClick={() => setIsOpen(!isOpen)}
         aria-expanded={isOpen}
         title={isRequired && selectedTags.length === 0 ? 'タグ選択（必須）' : 'タグ選択'}
-        style={{
-          background: isOpen ? 'var(--accent-light)' : 'var(--bg-tertiary)',
-          border: `1px solid ${isOpen ? 'var(--accent-border)' : 'var(--border-color)'}`,
-          borderRadius: 'var(--radius-sm)',
-          padding: '6px 12px',
-          color: isOpen ? 'var(--accent-primary)' : 'var(--text-secondary)',
-          fontWeight: 500,
-          display: 'flex',
-          alignItems: 'center',
-          gap: '4px',
-          fontSize: '0.8rem',
-          cursor: 'pointer',
-          transition: 'all 0.15s ease',
-        }}
       >
         <Hash size={14} />
         <span className="hide-on-mobile">タグ選択</span>
         <span className="show-on-mobile">タグ</span>
         {isRequired && selectedTags.length === 0 && (
-          <span
-            style={{
-              color: 'var(--danger)',
-              fontWeight: 700,
-              fontSize: '0.9rem',
-              lineHeight: 1,
-              marginLeft: '-1px',
-            }}
-            title="タグの選択が必須です"
-          >
+          <span className="tag-picker__required" title="タグの選択が必須です">
             *
           </span>
         )}
         {selectedTags.length > 0 && (
-          <span
-            style={{
-              background: 'var(--accent-primary)',
-              color: '#fff',
-              borderRadius: 'var(--radius-full)',
-              padding: '1px 6px',
-              fontSize: '0.7rem',
-              marginLeft: '2px',
-            }}
-          >
+          <span className="tag-picker__count">
             {selectedTags.length}
           </span>
         )}
@@ -115,36 +83,10 @@ export function TagPicker({
 
       {/* タグインクリメンタル検索ポップオーバー (最前面に完全固定) */}
       {isOpen && (
-        <div
-          className="popover-solid"
-          style={{
-            position: 'absolute',
-            top: 'calc(100% + 8px)',
-            left: 0,
-            width: '320px',
-            maxWidth: 'calc(100vw - 40px)',
-            maxHeight: '340px',
-            borderRadius: 'var(--radius-md)',
-            padding: '12px',
-            zIndex: 100, // スタッキングコンテキスト最上位
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '8px',
-          }}
-        >
+        <div className="popover-solid tag-picker__popover">
           {/* 検索入力欄（先頭番号やキーワードでヒット） */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '8px 10px',
-              borderRadius: 'var(--radius-sm)',
-              background: 'var(--bg-tertiary)',
-              border: '1px solid var(--border-color)',
-            }}
-          >
-            <Search size={14} style={{ color: 'var(--text-muted)' }} />
+          <div className="tag-picker__search">
+            <Search size={14} className="tag-picker__search-icon" />
             <input
               type="text"
               value={searchQuery}
@@ -152,21 +94,14 @@ export function TagPicker({
               placeholder="番号(01)やキーワードで検索..."
               aria-label="タグを検索"
               autoFocus
-              className="input-comment"
-              style={{
-                background: 'transparent',
-                border: 'none',
-                outline: 'none',
-                color: 'var(--text-primary)',
-                width: '100%',
-              }}
+              className="input-comment tag-picker__search-input"
             />
             {searchQuery && (
               <button
                 type="button"
+                className="tag-picker__search-clear"
                 onClick={() => setSearchQuery('')}
                 aria-label="検索語をクリア"
-                style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 0 }}
               >
                 <X size={13} />
               </button>
@@ -174,17 +109,9 @@ export function TagPicker({
           </div>
 
           {/* タグ候補リスト */}
-          <div
-            style={{
-              overflowY: 'auto',
-              maxHeight: '240px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '2px',
-            }}
-          >
+          <div className="tag-picker__list">
             {filteredTags.length === 0 ? (
-              <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textAlign: 'center', padding: '16px 8px' }}>
+              <div className="tag-picker__empty">
                 該当するタグがありません
               </div>
             ) : (
@@ -194,22 +121,15 @@ export function TagPicker({
                   <button
                     key={tag.id}
                     type="button"
-                    className={`tag-dropdown-item ${isSelected ? 'selected' : ''}`}
+                    className={`tag-dropdown-item${isSelected ? ' selected' : ''}`}
                     onClick={() => onToggleTag(tag)}
                     aria-pressed={isSelected}
-                    style={{
-                      padding: '7px 10px',
-                      borderRadius: 'var(--radius-sm)',
-                      background: isSelected ? 'var(--accent-light)' : undefined,
-                      color: isSelected ? 'var(--accent-primary)' : 'var(--text-primary)',
-                      fontWeight: isSelected ? 600 : 400,
-                    }}
                   >
-                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <span className="tag-picker__item-name">
                       {tag.name}
                     </span>
                     {isSelected && (
-                      <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--accent-primary)', marginLeft: '6px' }}>
+                      <span className="tag-picker__item-check">
                         ✓
                       </span>
                     )}
@@ -221,16 +141,7 @@ export function TagPicker({
 
           {/* 1件制限時のフッター表示 */}
           {limit === 1 && (
-            <div
-              style={{
-                fontSize: '0.73rem',
-                color: 'var(--text-muted)',
-                textAlign: 'center',
-                paddingTop: '6px',
-                borderTop: '1px solid var(--border-color)',
-                userSelect: 'none',
-              }}
-            >
+            <div className="tag-picker__limit-note">
               1件のみ選択可
             </div>
           )}

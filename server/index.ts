@@ -46,7 +46,7 @@ const serverApp = new Hono<{ Bindings: Bindings }>();
 // 0. セキュリティ関連ヘッダー（静的ファイル・SPA フォールバックにも付与）
 serverApp.use('*', secureHeaders(SECURE_HEADERS_OPTIONS));
 
-// CSP（Report-Only）。Pages の dist/_headers と同じく、dist/index.html のインラインスクリプトのハッシュから作る
+// HTML 応答用 CSP。Pages の dist/_headers と同じく、dist/index.html のインラインスクリプトのハッシュから作る
 // 起動中に再ビルドしても追従するよう、index.html の更新日時が変わったときだけ再計算する
 const indexHtmlPath = path.join(distDir, 'index.html');
 let cspCache: { mtimeMs: number; policy: string } | null = null;
@@ -66,9 +66,11 @@ function getContentSecurityPolicy(): string | null {
 
 serverApp.use('*', async (c, next) => {
   await next();
-  const policy = getContentSecurityPolicy();
-  if (policy) {
-    c.header(CSP_HEADER_NAME, policy);
+  if (!c.req.path.startsWith('/api/') && !c.res.headers.has(CSP_HEADER_NAME)) {
+    const policy = getContentSecurityPolicy();
+    if (policy) {
+      c.header(CSP_HEADER_NAME, policy);
+    }
   }
 });
 

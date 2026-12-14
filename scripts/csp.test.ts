@@ -108,12 +108,18 @@ describe('buildContentSecurityPolicy', () => {
   });
 });
 
+describe('CSP_HEADER_NAME', () => {
+  it('本適用の Content-Security-Policy ヘッダー名を使う', () => {
+    expect(CSP_HEADER_NAME).toBe('Content-Security-Policy');
+  });
+});
+
 describe('addCspToHeadersFile', () => {
   const HEADERS = '# comment\n/*\n  X-Frame-Options: DENY\n  X-Content-Type-Options: nosniff\n';
 
-  it('「/*」ブロックに CSP の行を追加し、既存のヘッダーを保つ', () => {
+  it('「/*」ブロックに Content-Security-Policy の行を追加し、既存のヘッダーを保つ', () => {
     expect(addCspToHeadersFile(HEADERS, 'default-src a')).toBe(
-      `# comment\n/*\n  ${CSP_HEADER_NAME}: default-src a\n  X-Frame-Options: DENY\n  X-Content-Type-Options: nosniff\n`
+      '# comment\n/*\n  Content-Security-Policy: default-src a\n  X-Frame-Options: DENY\n  X-Content-Type-Options: nosniff\n'
     );
   });
 
@@ -122,6 +128,13 @@ describe('addCspToHeadersFile', () => {
     const twice = addCspToHeadersFile(once, 'default-src b');
     expect(twice).toBe(addCspToHeadersFile(HEADERS, 'default-src b'));
     expect(twice).not.toContain('default-src a');
+  });
+
+  it('旧 Content-Security-Policy-Report-Only 行が残っていても除去して置き換える', () => {
+    const withReportOnly = '# comment\n/*\n  Content-Security-Policy-Report-Only: default-src old\n  X-Frame-Options: DENY\n';
+    expect(addCspToHeadersFile(withReportOnly, 'default-src a')).toBe(
+      '# comment\n/*\n  Content-Security-Policy: default-src a\n  X-Frame-Options: DENY\n'
+    );
   });
 
   it('「/*」ブロックがなければ末尾に追加する', () => {

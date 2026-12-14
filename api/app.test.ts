@@ -105,3 +105,41 @@ describe('未定義 /api/* ルートの 404 JSON 応答', () => {
     expect(res.headers.get('x-frame-options')).toBe('DENY');
   });
 });
+
+describe('Cloudflare Access JWT ミドルウェア統合', () => {
+  it('CF_ACCESS_* 設定あり・トークンなしで /api/health が 401 になりセキュリティヘッダーも付与される', async () => {
+    const res = await app.request(
+      `${ORIGIN}/api/health`,
+      {},
+      {
+        NOTION_API_KEY: 'secret_test',
+        NOTION_POSTS_DATABASE_ID: 'db_test',
+        CF_ACCESS_TEAM_DOMAIN: 'myteam.cloudflareaccess.com',
+        CF_ACCESS_AUD: 'test-aud',
+      }
+    );
+    expect(res.status).toBe(401);
+    expect(res.headers.get('content-type')).toContain('application/json');
+    expect(await res.json()).toMatchObject({ error: 'Unauthorized' });
+    expect(res.headers.get('content-security-policy')).toBe("default-src 'none'; frame-ancestors 'none'");
+    expect(res.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(res.headers.get('x-frame-options')).toBe('DENY');
+  });
+
+  it('CF_ACCESS_* 片側のみ設定時は /api/health が 500 になりセキュリティヘッダーも付与される', async () => {
+    const res = await app.request(
+      `${ORIGIN}/api/health`,
+      {},
+      {
+        NOTION_API_KEY: 'secret_test',
+        NOTION_POSTS_DATABASE_ID: 'db_test',
+        CF_ACCESS_TEAM_DOMAIN: 'myteam.cloudflareaccess.com',
+      }
+    );
+    expect(res.status).toBe(500);
+    expect(res.headers.get('content-type')).toContain('application/json');
+    expect(await res.json()).toMatchObject({ error: 'Access configuration incomplete' });
+    expect(res.headers.get('content-security-policy')).toBe("default-src 'none'; frame-ancestors 'none'");
+    expect(res.headers.get('x-content-type-options')).toBe('nosniff');
+  });
+});

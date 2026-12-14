@@ -87,6 +87,8 @@ serverApp.use('/api/*', async (c, next) => {
     NOTION_TAGS_DATABASE_ID: (current.NOTION_TAGS_DATABASE_ID ?? latest.NOTION_TAGS_DATABASE_ID ?? '').trim(),
     NOTION_TAGS_LIMIT: (current.NOTION_TAGS_LIMIT ?? latest.NOTION_TAGS_LIMIT ?? '').trim(),
     NOTION_DAILY_REPORT_DATABASE_ID: (current.NOTION_DAILY_REPORT_DATABASE_ID ?? latest.NOTION_DAILY_REPORT_DATABASE_ID ?? '').trim(),
+    CF_ACCESS_TEAM_DOMAIN: (current.CF_ACCESS_TEAM_DOMAIN ?? latest.CF_ACCESS_TEAM_DOMAIN ?? '').trim(),
+    CF_ACCESS_AUD: (current.CF_ACCESS_AUD ?? latest.CF_ACCESS_AUD ?? '').trim(),
   };
   await next();
 });

@@ -4,6 +4,8 @@ export type Bindings = {
   NOTION_TAGS_DATABASE_ID?: string;
   NOTION_TAGS_LIMIT?: string;
   NOTION_DAILY_REPORT_DATABASE_ID?: string;
+  CF_ACCESS_TEAM_DOMAIN?: string;
+  CF_ACCESS_AUD?: string;
 };
 
 export type {

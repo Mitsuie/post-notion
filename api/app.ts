@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { csrf } from 'hono/csrf';
 import { secureHeaders } from 'hono/secure-headers';
 import type { Bindings } from './types.ts';
+import { cfAccessMiddleware } from './middleware/cfAccess.ts';
 import { tagsRouter } from './routes/tags.ts';
 import { postsRouter } from './routes/posts.ts';
 import { statusRouter } from './routes/status.ts';
@@ -25,6 +26,9 @@ app.use('/api/*', async (c, next) => {
   await next();
   c.header('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
 });
+
+// Cloudflare Access JWT 検証（CF_ACCESS_* が設定されている環境のみ有効）
+app.use('/api/*', cfAccessMiddleware());
 
 // CSRF 対策: フォーム由来の Content-Type での書き込みは同一オリジンのみ許可
 app.use('/api/*', csrf());

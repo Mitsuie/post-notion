@@ -42,7 +42,6 @@ export function ToggleSwitch({
         cursor: disabled ? 'not-allowed' : 'pointer',
         opacity: disabled ? 0.45 : 1,
         transition: 'background-color 0.2s ease, opacity 0.15s ease',
-        outline: 'none',
         flexShrink: 0,
         display: 'inline-flex',
         alignItems: 'center',

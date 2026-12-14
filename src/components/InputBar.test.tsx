@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { InputBar } from './InputBar';
 
 function getPinButton() {
@@ -149,5 +149,131 @@ describe('InputBar デフォルト設定同期とトグル・送信後リセッ�
     expect(titleInput.value).toBe('失敗する投稿');
     expect(getPinButton().getAttribute('aria-pressed')).toBe('true');
     expect(getDailyReportButton().getAttribute('aria-pressed')).toBe('false');
+  });
+});
+
+describe('InputBar 入力バリデーション・タグ必須制御・送信時クリア／復元フロー', () => {
+  const sampleTags = [
+    { id: 'tag-1', name: '仕事' },
+    { id: 'tag-2', name: 'メモ' },
+  ];
+
+  it('タイトルが空または空白のみの場合は送信ボタンが disabled で、クリックや Cmd/Ctrl+Enter でも onSubmit が呼ばれない', () => {
+    const onSubmit = vi.fn();
+    render(
+      <InputBar
+        availableTags={sampleTags}
+        isTagsConfigured={true}
+        isDailyReportConfigured={false}
+        onSubmit={onSubmit}
+      />
+    );
+
+    const titleInput = screen.getByLabelText('タイトル') as HTMLTextAreaElement;
+    const submitBtn = screen.getByRole('button', { name: /投稿/ }) as HTMLButtonElement;
+
+    // 初期状態（空）
+    expect(submitBtn.disabled).toBe(true);
+    fireEvent.click(submitBtn);
+    fireEvent.keyDown(titleInput, { key: 'Enter', ctrlKey: true });
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    // 空白・改行のみ
+    fireEvent.change(titleInput, { target: { value: '   \u3000  ' } });
+    expect(submitBtn.disabled).toBe(true);
+    fireEvent.click(submitBtn);
+    fireEvent.keyDown(titleInput, { key: 'Enter', metaKey: true });
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('requireTag=true かつタグDB有効・登録タグありの場合、タグ未選択だと送信ボタンが disabled となり、タグ選択後に送信可能になる', () => {
+    const onSubmit = vi.fn();
+    render(
+      <InputBar
+        availableTags={sampleTags}
+        isTagsConfigured={true}
+        isDailyReportConfigured={false}
+        requireTag={true}
+        onSubmit={onSubmit}
+      />
+    );
+
+    const titleInput = screen.getByLabelText('タイトル') as HTMLTextAreaElement;
+    const submitBtn = screen.getByRole('button', { name: /投稿/ }) as HTMLButtonElement;
+
+    // タイトルのみ入力してもタグ未選択のため disabled
+    fireEvent.change(titleInput, { target: { value: 'タグ必須テスト' } });
+    expect(submitBtn.disabled).toBe(true);
+    fireEvent.keyDown(titleInput, { key: 'Enter', ctrlKey: true });
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    // タグを選択すると送信可能になる
+    fireEvent.click(screen.getByRole('button', { name: /タグ選択/ }));
+    fireEvent.click(screen.getByRole('button', { name: '仕事' }));
+    expect(submitBtn.disabled).toBe(false);
+
+    fireEvent.click(submitBtn);
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'タグ必須テスト',
+        tagIds: ['tag-1'],
+      }),
+      expect.any(Object)
+    );
+  });
+
+  it('送信成功時はタイトル・本文・選択タグが即クリアされ、送信失敗（onError）時はすべて送信前の値へ復元される', () => {
+    let capturedOnError: ((err: unknown) => void) | undefined;
+    const onSubmit = vi.fn((_input, options) => {
+      capturedOnError = options?.onError;
+    });
+
+    render(
+      <InputBar
+        availableTags={sampleTags}
+        isTagsConfigured={true}
+        isDailyReportConfigured={false}
+        onSubmit={onSubmit}
+      />
+    );
+
+    const titleInput = screen.getByLabelText('タイトル') as HTMLTextAreaElement;
+    const bodyInput = screen.getByLabelText('本文') as HTMLTextAreaElement;
+    const submitBtn = screen.getByRole('button', { name: /投稿/ }) as HTMLButtonElement;
+
+    // タイトル・本文・複数タグを入力
+    fireEvent.change(titleInput, { target: { value: '送信テストタイトル' } });
+    fireEvent.change(bodyInput, { target: { value: '- 詳細メモ1\n- 詳細メモ2' } });
+    fireEvent.click(screen.getByRole('button', { name: /タグ選択/ }));
+    fireEvent.click(screen.getByRole('button', { name: '仕事' }));
+    fireEvent.click(screen.getByRole('button', { name: 'メモ' }));
+
+    expect(screen.getByText('#仕事')).toBeTruthy();
+    expect(screen.getByText('#メモ')).toBeTruthy();
+
+    // 送信直後にタイトル・本文・選択タグが即クリアされる
+    fireEvent.click(submitBtn);
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: '送信テストタイトル',
+        body: '- 詳細メモ1\n- 詳細メモ2',
+        tagIds: ['tag-1', 'tag-2'],
+      }),
+      expect.any(Object)
+    );
+    expect(titleInput.value).toBe('');
+    expect(bodyInput.value).toBe('');
+    expect(screen.queryByText('#仕事')).toBeNull();
+    expect(screen.queryByText('#メモ')).toBeNull();
+
+    // 送信失敗（onError）時にタイトル・本文・選択タグすべてが送信前の値へ復元される
+    act(() => {
+      capturedOnError?.(new Error('network error'));
+    });
+    expect(titleInput.value).toBe('送信テストタイトル');
+    expect(bodyInput.value).toBe('- 詳細メモ1\n- 詳細メモ2');
+    expect(screen.getByText('#仕事')).toBeTruthy();
+    expect(screen.getByText('#メモ')).toBeTruthy();
   });
 });

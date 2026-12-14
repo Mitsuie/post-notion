@@ -139,14 +139,13 @@ describe('Timeline 空状態・フィルターリセット・ページングの�
 
     // デバウンス後に from & tags=tag-1 & q=一致しない語 のリクエストが送信され、フィルター0件表示になる
     await waitFor(() => {
+      const filteredParams = parsePostsRequest(fetchMock.mock.calls[fetchMock.mock.calls.length - 1][0]);
+      expect(filteredParams.has('from')).toBe(true);
+      expect(filteredParams.get('tags')).toBe('tag-1');
+      expect(filteredParams.get('q')).toBe('一致しない語');
       expect(screen.getByText('条件に一致する投稿が見つかりませんでした')).toBeTruthy();
       expect(screen.getByText(/「一致しない語」をタイトルに含む投稿が/)).toBeTruthy();
     });
-
-    const filteredParams = parsePostsRequest(fetchMock.mock.calls[fetchMock.mock.calls.length - 1][0]);
-    expect(filteredParams.has('from')).toBe(true);
-    expect(filteredParams.get('tags')).toBe('tag-1');
-    expect(filteredParams.get('q')).toBe('一致しない語');
 
     // 1. 「直近30日に戻す」で DEFAULT_FILTER（datePreset='30d'・tags=[]・keyword=''）へ戻る
     fireEvent.click(screen.getByRole('button', { name: '直近30日に戻す' }));
@@ -168,6 +167,10 @@ describe('Timeline 空状態・フィルターリセット・ページングの�
     });
 
     await waitFor(() => {
+      const filteredParams2 = parsePostsRequest(fetchMock.mock.calls[fetchMock.mock.calls.length - 1][0]);
+      expect(filteredParams2.has('from')).toBe(false);
+      expect(filteredParams2.get('tags')).toBe('tag-1');
+      expect(filteredParams2.get('q')).toBe('該当なし2');
       expect(screen.getByText('条件に一致する投稿が見つかりませんでした')).toBeTruthy();
       expect(screen.getByText(/「該当なし2」をタイトルに含む投稿が/)).toBeTruthy();
     });

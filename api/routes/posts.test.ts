@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { Client, RequestTimeoutError } from '@notionhq/client';
 import { app } from '../app.ts';
+import { NOTION_API_VERSION } from '../notion.ts';
 import { invalidateSchemaCache } from '../utils/schema.ts';
 import { NOTION_UNAVAILABLE_MESSAGE, TAG_LIMIT_HINT, CREATE_TIMEOUT_MESSAGE } from '../utils/errors.ts';
 import { toRichText } from '../utils/richText.ts';
@@ -30,12 +31,16 @@ function call(method: string, path: string, body?: string) {
 
 // Notion SDK の通信を差し替える（実際の Notion には接続しない）
 let notion: ReturnType<typeof vi.fn>;
+let requestSpy: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   notion = vi.fn();
-  vi.spyOn(Client.prototype as any, 'request').mockImplementation(notion as any);
+  requestSpy = vi.spyOn(Client.prototype as any, 'request').mockImplementation(notion as any);
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 describe('投稿IDの検証', () => {
   it('不正な ID の本文・コメント取得は 400（Notion を呼ばない）', async () => {
@@ -359,17 +364,34 @@ describe('エラーメッセージの定型化', () => {
 describe('投稿のアーカイブ', () => {
   const ownPage = { id: PAGE_ID, parent: { database_id: POSTS_DB }, properties: {} };
 
-  it('archived: true で Posts DB のページをアーカイブする', async () => {
-    notion.mockImplementation(async ({ path, method }: any) => {
-      if (method === 'get' && path === `pages/${PAGE_ID}`) return ownPage;
-      if (method === 'patch' && path === `pages/${PAGE_ID}`) return { id: PAGE_ID };
-      throw new Error(`unexpected ${method} ${path}`);
+  it('archived: true で Posts DB のページをゴミ箱移動（in_trash: true）する', async () => {
+    requestSpy.mockRestore();
+    const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      const method = (init?.method ?? 'GET').toUpperCase();
+      if (method === 'GET' && url.endsWith(`/v1/pages/${PAGE_ID}`)) {
+        return new Response(JSON.stringify(ownPage), { status: 200 });
+      }
+      if (method === 'PATCH' && url.endsWith(`/v1/pages/${PAGE_ID}`)) {
+        return new Response(JSON.stringify({ id: PAGE_ID }), { status: 200 });
+      }
+      throw new Error(`unexpected ${method} ${url}`);
     });
+    vi.stubGlobal('fetch', fetchMock);
+
     const res = await call('PATCH', `/api/posts/${PAGE_ID}`, JSON.stringify({ archived: true }));
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ success: true, archived: true });
-    const update = notion.mock.calls.find(([args]: any) => args.method === 'patch')![0];
-    expect(update.body).toMatchObject({ archived: true });
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    for (const [, init] of fetchMock.mock.calls) {
+      expect(init?.headers).toMatchObject({ 'Notion-Version': NOTION_API_VERSION });
+    }
+    const patchCall = fetchMock.mock.calls.find(([, init]) => (init?.method ?? 'GET').toUpperCase() === 'PATCH');
+    expect(patchCall).toBeDefined();
+    const updateBody = JSON.parse(String(patchCall![1]?.body)) as Record<string, unknown>;
+    expect(updateBody).toEqual({ in_trash: true });
+    expect(updateBody).not.toHaveProperty('archived');
   });
 
   it('他の DB のページはアーカイブしない（404）', async () => {

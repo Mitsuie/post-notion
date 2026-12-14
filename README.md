@@ -4,7 +4,7 @@
 
 Post-Notion は、Notionデータベースをセキュアなデータ保管庫として活用しながら、「思考の断片・アイデア・気づき」をストレスなく連投・収集・閲覧できる極上の操作性を持ったパーソナルWebアプリケーション（PC & モバイルPWA対応）です。
 
-Cloudflare Pages（エッジ実行・完全無料）およびローカルNode.js環境（WSL/Tailscale連携）の両方に対応するポータブルな設計を採用しています。
+Cloudflare Workers（Static Assets・エッジ実行）およびローカルNode.js環境（WSL/Tailscale連携）の両方に対応するポータブルな設計を採用しています。
 
 ---
 
@@ -62,14 +62,14 @@ Cloudflare Pages（エッジ実行・完全無料）およびローカルNode.js
 | レイヤー | 技術 | 用途 |
 | :--- | :--- | :--- |
 | **フロントエンド** | React 19, TypeScript, Vite 8 | SPAクライアント |
-| **状態・キャッシュ** | TanStack Query (React Query) v5 | 楽観的更新、非同期データキャッシュ |
+| **状態・キャッシュ** | TanStack Query (React Query) v5 | 楽観的更新、非同期データキャッシュ・永続化 |
 | **耐障害性・PWA** | Service Worker, CacheStorage | Network-First ナビゲーション、インラインフェイルセーフ |
 | **UI・アイコン** | Vanilla CSS, Lucide React | インダストリアルモノトーンデザイン、アイコン |
-| **BFF / API層** | Hono v4 | Web標準準拠の軽量高速APIフレームワーク |
-| **Notion連携** | `@notionhq/client` v5（Notion API 2025-09-03）, `notion-to-md` | Notion公式SDK（データソースAPI）、ブロックMarkdown相互変換 |
+| **BFF / API層** | Hono v4 | Web標準準拠の軽量高速APIフレームワーク（任意 Access JWT 検証対応） |
+| **Notion連携** | `@notionhq/client` v5（Notion API `2026-03-11` / `in_trash` 対応）, `notion-to-md` | Notion公式SDK（データソースAPI）、ブロックMarkdown相互変換 |
 | **サーバー (Node.js)**| `@hono/node-server`, `dotenv`, `tsx` | スタンドアロン実行・ローカル配信 |
-| **ホスティング (本番)**| Cloudflare Pages + Pages Functions | エッジサーバーレスホスティング (手法A) |
-| **テスト・CI** | Vitest, GitHub Actions | 純粋関数・ルートの単体テスト、型チェック・ビルドの自動実行 |
+| **ホスティング (本番)**| Cloudflare Workers（Static Assets + Workers Logs） | エッジサーバーレスホスティング (手法A) |
+| **テスト・品質管理** | Vitest, Testing Library, ESLint v10, TypeScript Project References, GitHub Actions | 単体・UI結合テスト、静的解析、型境界分離、CI 自動検証 |
 | **閉域網公開 (将来)** | Tailscale (`tailscale serve`) | 自宅WSLセルフホスト・認証なし0秒起動 (手法B) |
 
 ---
@@ -81,32 +81,46 @@ Cloudflare Pages（エッジ実行・完全無料）およびローカルNode.js
 ```text
 post-notion/
 ├── src/                        # フロントエンド (React + TypeScript + Vite)
-│   ├── components/             # UIコンポーネント (Timeline, InputBar, PostCard, MarkdownView, Toast, SessionExpiredModal, ErrorBoundary等)
-│   ├── hooks/                  # TanStack Query / カスタムフック (usePosts, useDraft, useTimelineFilter等)
-│   ├── types/                  # クライアント側型定義
-│   ├── utils/                  # apiClient, postsCache, storage (localStorage集約), pwa, 日時フォーマッター等
-│   ├── App.tsx                 # アプリケーションルート (セッション失効モーダル連携)
-│   └── main.tsx                # エントリーポイント (ErrorBoundary配置)
+│   ├── components/             # UIコンポーネント
+│   │   ├── settings/           # 設定ドロワー内セクション (ConnectionStatusSection, PreferencesSection, ShortcutsHelpSection, SyncSection, ThemeSection)
+│   │   ├── ConfirmDialog.tsx   # ネイティブ <dialog> ベースの投稿削除確認モーダル (ConfirmDialog.css)
+│   │   ├── SettingsDrawer.tsx  # 設定ドロワー (SettingsDrawer.css)
+│   │   ├── SessionExpiredModal.tsx # セッション失効モーダル (SessionExpiredModal.css)
+│   │   └── ...                 # Timeline, InputBar, PostCard, PostComments, PostActionsMenu, MarkdownView, TimelineFilterModal, TagPicker, Toast, ErrorBoundary 等
+│   ├── hooks/                  # TanStack Query / カスタムフック (useAppConfig, usePosts, useDraft, useTimelineFilter, useSystemStatus, useUserPreferences 等)
+│   ├── types/                  # クライアント側型定義 (shared/types.ts の再エクスポート)
+│   ├── utils/                  # apiClient, postsCache, queryPersist, storage (localStorage集約), pwa, postErrors, 日時フォーマッター等
+│   ├── index.css               # 共通スタイルシート (テーマ変数・コンポーネントクラス集約)
+│   ├── App.tsx                 # アプリケーションルート (セッション失効モーダル・削除確認ダイアログ連携)
+│   └── main.tsx                # エントリーポイント (ErrorBoundary・Query永続化配置)
+├── shared/                     # フロントエンド・BFF 共有定義
+│   └── types.ts                # API 契約型定義 (PostItem, TagItem, CommentItem, StatusData, AppConfigResponse 等)
 ├── api/                        # 共通BFFロジック (Hono)
-│   ├── app.ts                  # Honoアプリケーション本体 (CSRF対策・セキュリティヘッダー、ルーティング定義)
-│   ├── notion.ts               # Notion SDKクライアント初期化・環境変数バリデーション
-│   ├── types.ts                # バックエンド・API型定義
+│   ├── middleware/
+│   │   └── cfAccess.ts         # Cloudflare Access JWT (Cf-Access-Jwt-Assertion) 任意検証ミドルウェア
 │   ├── routes/
-│   │   ├── posts.ts            # GET: タイムライン取得 / POST: 投稿作成 / PATCH: ピン留め・タイトル編集・アーカイブ / コメントCRUD
+│   │   ├── config.ts           # GET: 起動時設定フラグ取得 (タグDB・日報DB設定有無)
+│   │   ├── posts.ts            # GET: タイムライン取得 / POST: 投稿作成 / PATCH: ピン留め・タイトル編集・ゴミ箱移動 / コメントCRUD
 │   │   ├── tags.ts             # GET: タグ管理DBからの一覧取得
 │   │   └── status.ts           # GET: Notion接続疎通診断 (ヘルスチェック)
-│   └── utils/                  # 純粋関数・共通処理 (Markdown→Notionブロック変換、rich_text分割、スキーマキャッシュ、入力検証等)
-├── functions/                  # 【Cloudflare Pages Functions 用】
-│   └── api/
-│       └── [[route]].ts        # HonoアプリをPages Functionsにマウント
+│   ├── utils/                  # 純粋関数・共通処理 (Markdown↔Notion変換, rich_text分割, スキーマキャッシュ, limits.ts, 入力検証等)
+│   ├── app.ts                  # Honoアプリケーション本体 (CSRF・セキュリティヘッダー・/api/* CSP・Access JWT検証・ルーティング)
+│   ├── notion.ts               # Notion SDKクライアント初期化 (2026-03-11)・環境変数バリデーション
+│   └── types.ts                # バックエンド・環境変数バインディング型定義
+├── worker/                     # 【Cloudflare Workers (Static Assets) 用】
+│   └── index.ts                # Honoアプリを Workers エントリポイントとしてエクスポート
 ├── server/                     # 【Node.js スタンドアロン実行用】
-│   └── index.ts                # dist/静的配信 + Hono APIマウント (Port 3000)
-├── public/                     # Service Worker (sw.js), PWAマニフェスト、アプリアイコン (通常・maskable・apple-touch-icon)
+│   └── index.ts                # dist/静的配信 (CSP計算・付与) + Hono APIマウント (Port 3000)
+├── scripts/                    # ビルド・検証スクリプト
+│   ├── csp.ts                  # dist/index.html のインラインスクリプトハッシュ算出・CSP生成・_headers更新
+│   └── test-connection.ts      # Notion接続確認スクリプト
+├── public/                     # Service Worker (sw.js), _headers, PWAマニフェスト、アプリアイコン
 ├── index.html                  # HTMLテンプレート (起動前インラインフェイルセーフUI内蔵)
+├── eslint.config.js            # ESLint v10 設定
 ├── package.json
-├── tsconfig.json
-├── vite.config.ts
-└── wrangler.toml               # Cloudflare Pages設定ファイル
+├── tsconfig.json               # TypeScript Project References ルート (tsconfig.app.json / tsconfig.api.json / tsconfig.node.json)
+├── vite.config.ts              # Vite 8 設定 (ビルド時 dist/_headers へ CSP 注入)
+└── wrangler.toml               # Cloudflare Workers 設定ファイル (Static Assets + Workers Logs)
 ```
 
 ---
@@ -114,7 +128,7 @@ post-notion/
 ## 🚀 クローン後のセットアップ手順
 
 ### 1. 前提条件
-- **Node.js**: v22.12.0 以上（Cloudflare Pages のビルドと CI は、リポジトリ直下の `.node-version` でパッチ版まで固定。Node.js のセキュリティリリースが出たら更新する）
+- **Node.js**: v22.12.0 以上（Cloudflare Workers のビルドと CI は、リポジトリ直下の `.node-version` でパッチ版まで固定。Node.js のセキュリティリリースが出たら更新する）
 - **npm**: v10.0.0 以上
 - **Notion アカウント**: 内部インテグレーション作成権限
 
@@ -174,7 +188,7 @@ cp .env.example .dev.vars
 ```
 
 > [!NOTE]
-> `.env` と `.dev.vars` の両方がある場合、Node.js サーバー（`npm run serve` / `npm run server:dev`）は **`.env` のみ**を読み込み、`.dev.vars` は読まれません。`npm run pages:dev` は `.dev.vars` を使用します。どちらか一方に統一することを推奨します。
+> `.env` と `.dev.vars` の両方がある場合、Node.js サーバー（`npm run serve` / `npm run server:dev`）は **`.env` のみ**を読み込み、`.dev.vars` は読まれません。`npm run worker:dev`（`wrangler dev`）は `.dev.vars` を使用します。どちらか一方に統一することを推奨します。
 
 `.dev.vars`（または `.env`）を開き、控えた値を入力します：
 
@@ -193,7 +207,17 @@ NOTION_TAGS_LIMIT=""
 
 # 日報データベースID (任意 / 日報連携機能を使用する場合)
 NOTION_DAILY_REPORT_DATABASE_ID="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+
+# (任意) BFF 側 Cloudflare Access JWT 検証用。両方未設定ならスキップ（ローカル / Tailscale 向け）
+# CF_ACCESS_TEAM_DOMAIN="your-team.cloudflareaccess.com"
+# CF_ACCESS_AUD="your-access-application-aud-tag"
 ```
+
+> [!IMPORTANT]
+> **`CF_ACCESS_TEAM_DOMAIN` と `CF_ACCESS_AUD` について**:
+> - **両方未設定の場合**: BFF 側の JWT 検証は自動的にスキップされます（ローカル開発や Tailscale 閉域網運用向けの互換動作）。
+> - **両方設定した場合**: `api/middleware/cfAccess.ts` がリクエストヘッダの `Cf-Access-Jwt-Assertion`（RS256 署名・`iss`・`aud`・`exp`・`nbf`）を検証します。
+> - **片方のみ設定した場合**: 設定不備による認証バイパスを防ぐため fail-closed で動作し、`/api/*` がすべて `500` エラーを返します。必ず両方設定するか、両方未設定にしてください。
 
 > [!CAUTION]
 > `.dev.vars` および `.env` には機密情報が含まれるため、絶対に Git コミットしないでください（`.gitignore` に登録済みです）。
@@ -212,14 +236,14 @@ npm run dev
 - `http://localhost:5173` で起動します。`/api` へのリクエストは Vite のプロキシで `http://127.0.0.1:3000` に転送されるため、`npm run server:dev` と併用すると UI をホットリロードしながら API を利用できます。
 - 既定ではループバックのみで待ち受けます。スマートフォン実機などから LAN 経由で確認する場合のみ、`VITE_HOST=1 npm run dev` と指定します。
 
-#### B. Cloudflare Pages 互換ローカル実行（推奨）
-Cloudflare Pages Functions を含めたフルスタック環境をローカルでシミュレートします。
+#### B. Cloudflare Workers 互換ローカル実行（推奨）
+Cloudflare Workers（Static Assets + `worker/index.ts`）を含めたフルスタック環境をローカルでシミュレートします。
 ```bash
 npm run build
-npm run pages:dev
+npm run worker:dev
 ```
-- `http://localhost:8788` で起動します。
-- `.dev.vars` の値が Pages Functions に自動バインドされます。
+- `http://localhost:8787` で起動します。
+- `.dev.vars` の値が Worker の環境変数バインディングに自動設定されます。
 
 #### C. Node.js スタンドアロンサーバー実行
 Cloudflare を介さず、Node.js サーバー単体で静的配信および API を稼働させます。
@@ -230,13 +254,15 @@ npm run serve
 - `http://127.0.0.1:3000` で起動します（既定ではループバックのみで待ち受け、他の端末からは接続できません）。
 - スマートフォン実機などから LAN 経由で確認する場合のみ、シェルで `HOST=0.0.0.0 npm run serve` と指定します。`HOST` は `.env` に書いても反映されません。
 
-#### D. 単体テスト（Vitest）
+#### D. テスト・品質チェック（Vitest / ESLint / TypeScript）
 ```bash
 npm test            # 1回実行
 npm run test:watch  # ファイル変更を監視して再実行
+npm run lint        # ESLint 静的解析
+npm run typecheck   # TypeScript 型チェック（Project References）
 ```
-- テストは対象ファイルと同じ階層に `*.test.ts` として配置します（`src/` と `api/` が対象）。
-- Pull Request 作成時と `main` への push 時に、GitHub Actions で型チェック・テスト・ビルドが実行されます。
+- テストは対象ファイルと同じ階層に `*.test.ts` / `*.test.tsx` として配置します（`src/`・`api/`・`worker/`・`scripts/` が対象）。
+- Pull Request 作成時と `main` への push 時に、GitHub Actions（`.github/workflows/ci.yml`）で依存脆弱性監査・型チェック・Lint・テスト・ビルドが実行されます。
 
 ---
 
@@ -247,29 +273,31 @@ npm run test:watch  # ファイル変更を監視して再実行
 
 ---
 
-## 🌐 本番デプロイ（Cloudflare Pages）
+## 🌐 本番デプロイ（Cloudflare Workers）
 
-本プロジェクトは Cloudflare Pages に最適化されています。
+本プロジェクトは **Cloudflare Workers（Static Assets + Workers Logs）** に最適化されています（`wrangler.toml` 参照）。
 
-1. [Cloudflare ダッシュボード](https://dash.cloudflare.com/) にログインし、`Workers & Pages` > `Create application` > `Pages` > `Connect to Git` を選択。
-2. 本リポジトリ（`post-notion`）を選択。
-3. ビルド設定を入力：
-   - **Framework preset**: `None`（または `Vite`）
-   - **Build command**: `npm run build`
-   - **Build output directory**: `dist`
-4. **環境変数の追加**:
-   - `Settings` > `Environment variables` にて、`.dev.vars` に設定したキー（`NOTION_API_KEY`, `NOTION_POSTS_DATABASE_ID` 等）を `Production` および `Preview` に登録。
-5. デプロイ完了後、発行された `https://<project-name>.pages.dev` からアクセス可能になります。
+1. [Cloudflare ダッシュボード](https://dash.cloudflare.com/) にログインし、左メニューから **Workers & Pages** > **Create application** > **Workers**（**Import a repository** / **Continue with GitHub**）を選択します。
+2. 本リポジトリ（`post-notion`）と Production branch（`main`）を選択します。
+3. **Build configuration（Workers Builds）** を入力します：
+   - **Build command**: `npm run build`（`tsc -b && vite build` が実行され、CSP 注入済みの `dist/_headers` を含む `./dist` が生成されます）
+   - **Deploy command**: `npx wrangler deploy`（`wrangler.toml` を読み込み、`worker/index.ts` と `./dist` の Static Assets をデプロイします）
+   - **Root directory**: リポジトリルート（未指定または `/`）
+4. **環境変数・シークレットの追加**:
+   - **Workers & Pages** > 作成した Worker（`post-notion`）> **Settings** > **Variables and Secrets**（Runtime）にて、`.dev.vars` に設定したキー（`NOTION_API_KEY`, `NOTION_POSTS_DATABASE_ID` 等。機密値は **Secret** 型）を登録します（CLI の `npx wrangler secret put <変数名>` でも登録可能）。
+   - BFF 側でも Cloudflare Access JWT を多層検証する場合は、`CF_ACCESS_TEAM_DOMAIN` と `CF_ACCESS_AUD` を両方登録します。
+   - **Preview deployments** を利用する場合は、Preview から本番 Notion DB を誤操作しないよう **Previews Base** 側の環境変数を分離（検証用 DB 指定または未設定）することを推奨します。
+5. **Workers Logs（Observability）の確認**:
+   - `wrangler.toml` で `[observability] enabled = true` および `upload_source_maps = true` を有効化しています。デプロイ後、Worker の **Observability** タブ（または `npx wrangler tail`）から `/api/*` の実行ログやソースマップ適用済みエラーを確認できます。
+6. デプロイ完了後、発行された `https://<worker-name>.<subdomain>.workers.dev`（または設定したカスタムドメイン）からアクセス可能になります。
 
 > [!WARNING]
-> **Preview デプロイも Access で保護してください。**  
-> Pages はブランチやコミットごとに `https://<hash>.<project-name>.pages.dev` の Preview URL を発行します。本番ドメインだけを Access の対象にしていると、Preview URL の `/api/*` から認証なしで Notion を読み書きできてしまいます。
+> **本番 `workers.dev` URL および Preview URL も Access で保護してください。**  
+> Workers はカスタムドメインとは別に `https://<worker-name>.<subdomain>.workers.dev` やブランチ／バージョンごとの Preview URL（`*.workers.dev`）を発行します。カスタムドメインだけを Access の対象にしていると、`workers.dev` の `/api/*` から認証なしで Notion を読み書きできてしまいます。
 >
-> 1. シークレットウィンドウで既存の Preview URL の `/api/posts` を開き、Access のログイン画面に遷移するか確認します。
-> 2. 保護されていなければ、次のいずれかを設定します。
->    - Pages プロジェクトの `Settings` > `General` > `Access policy` で Preview デプロイの保護を有効化
->    - Zero Trust の Access アプリケーションに `*.<project-name>.pages.dev` を追加
-> 3. Preview で実データを使った確認をしない場合は、Preview 環境変数から Notion のシークレットを削除します。
+> 1. Worker の **Settings** > **Domains & Routes** で `workers.dev`（および Preview URLs）の **Enable Cloudflare Access** を有効化し、許可ポリシーを設定します（カスタムドメインのみで運用する場合は `workers.dev` ルートを Disable することも可能です）。
+> 2. シークレットウィンドウで本番 URL・`workers.dev` URL・Preview URL の `/api/posts` を開き、Access のログイン画面に遷移（または遮断）されることを確認します。
+> 3. Preview で実データを使った確認をしない場合は、Previews Base の環境変数から Notion のシークレットを外してください。
 
 ---
 
@@ -304,7 +332,7 @@ Post-Notion を個人専用のプライベートツールとしてセキュア�
 ---
 
 ### 4. Access Application の設定
-1. 左メニューの **`Access controls` > `Applications`** を開き、デプロイした Pages アプリケーションを選択（または新規追加）します。
+1. 左メニューの **`Access controls` > `Applications`** を開き、デプロイした Workers のドメイン（カスタムドメインおよび `workers.dev`）を対象とするアプリケーションを選択（または新規追加）します。
 2. **Overview / Policies**:
    - ポリシーのルール設定にて、**Action**: `Allow`、**Selector**: `Emails` を選択し、許可するご自身のメールアドレスを入力します。
 3. **Session Duration**:
@@ -312,6 +340,8 @@ Post-Notion を個人専用のプライベートツールとしてセキュア�
 4. **CORS Settings (OPTIONS リクエストの許可)**:
    - アプリケーション設定の **CORS Settings** を有効化します。
    - API へのプリフライト通信（`OPTIONS`）が Access によって未認証ブロックされるのを防ぎます。
+5. **（任意）BFF 側での Access JWT 検証の有効化**:
+   - アプリケーション設定画面に表示される **Application Audience (AUD) Tag** とご自身のチームドメイン（`<your-team-name>.cloudflareaccess.com`）を、Worker の環境変数 `CF_ACCESS_AUD` / `CF_ACCESS_TEAM_DOMAIN` に設定すると、エッジ（Access）に加えて BFF（Hono）側でも `Cf-Access-Jwt-Assertion` の署名・クレーム検証が行われます。
 
 ---
 

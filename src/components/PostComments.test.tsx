@@ -200,3 +200,115 @@ describe('PostComments Markdown 入力補助・送信・自動リサイズ', () 
     expect(reopenedTextarea.style.overflowY).toBe('hidden');
   });
 });
+
+describe('PostComments スレッド表示と返信送信の結合フロー', () => {
+  it('スレッド展開で取得したコメント一覧が表示され、件数がヘッダに表示される', async () => {
+    const fetchMock = vi.fn(() =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify({
+            comments: [
+              {
+                id: 'c-1',
+                discussionId: 'd-1',
+                text: '1件目のコメント内容',
+                createdTime: '2026-12-14T00:00:00.000Z',
+                createdBy: { id: 'u-1', name: 'ユーザーA' },
+              },
+              {
+                id: 'c-2',
+                discussionId: 'd-1',
+                text: '2件目のコメント内容',
+                createdTime: '2026-12-14T01:00:00.000Z',
+                createdBy: { id: 'u-2', name: 'ユーザーB' },
+              },
+            ],
+            commentsCount: 2,
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } }
+        )
+      )
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderPostComments({
+      postId: 'post-thread-1',
+      showComments: true,
+      showReplyForm: false,
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('コメントスレッド (2件)')).toBeTruthy();
+    });
+    expect(screen.getByText('ユーザーA')).toBeTruthy();
+    expect(screen.getByText('1件目のコメント内容')).toBeTruthy();
+    expect(screen.getByText('ユーザーB')).toBeTruthy();
+    expect(screen.getByText('2件目のコメント内容')).toBeTruthy();
+  });
+
+  it('送信ボタンによる返信送信成功時にフォーム入力がクリアされて onCloseReplyForm が呼ばれる', async () => {
+    const fetchMock = createDefaultFetchMock();
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { onCloseReplyForm } = renderPostComments({
+      postId: 'post-submit-ok',
+      showComments: false,
+      showReplyForm: true,
+    });
+
+    const textarea = screen.getByLabelText('返信・コメント') as HTMLTextAreaElement;
+    fireEvent.change(textarea, { target: { value: '  ボタン送信の返信  ' } });
+    fireEvent.click(screen.getByRole('button', { name: '送信する' }));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/posts/post-submit-ok/comments',
+        expect.objectContaining({
+          method: 'POST',
+          body: JSON.stringify({ text: 'ボタン送信の返信' }),
+        })
+      );
+    });
+
+    await waitFor(() => {
+      expect(onCloseReplyForm).toHaveBeenCalledTimes(1);
+      expect(textarea.value).toBe('');
+    });
+  });
+
+  it('返信送信失敗時に入力テキストがフォームに保持され、エラートーストが表示される', async () => {
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url.endsWith('/comments') && init?.method === 'POST') {
+        return Promise.resolve(
+          new Response(JSON.stringify({ message: 'サーバーエラー' }), {
+            status: 500,
+            headers: { 'content-type': 'application/json' },
+          })
+        );
+      }
+      return Promise.resolve(
+        new Response(JSON.stringify({ comments: [], commentsCount: 0 }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+      );
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { onCloseReplyForm } = renderPostComments({
+      postId: 'post-submit-err',
+      showComments: false,
+      showReplyForm: true,
+    });
+
+    const textarea = screen.getByLabelText('返信・コメント') as HTMLTextAreaElement;
+    fireEvent.change(textarea, { target: { value: '失敗時に残すべき返信' } });
+    fireEvent.click(screen.getByRole('button', { name: '送信する' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('コメントの送信に失敗しました（入力内容は残っています）');
+    expect(textarea.value).toBe('失敗時に残すべき返信');
+    expect(onCloseReplyForm).not.toHaveBeenCalled();
+  });
+});

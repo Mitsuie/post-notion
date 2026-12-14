@@ -268,3 +268,85 @@ describe('PostCard 削除確認ダイアログ（ConfirmDialog）', () => {
     expect(screen.queryByRole('heading', { name: '投稿を削除しますか？' })).toBeNull();
   });
 });
+
+describe('PostCard インラインタイトル編集', () => {
+  it('Enter キーで改行をスペース置換・trim した新タイトルで onUpdateTitle が呼ばれ、編集を終了する', () => {
+    const onUpdateTitle = vi.fn();
+    const post = makePost('post-edit-enter', { title: '元のタイトル' });
+    renderPostCard(post, vi.fn(), vi.fn(), onUpdateTitle);
+
+    fireEvent.click(screen.getByRole('button', { name: 'その他の操作' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'タイトルを編集' }));
+
+    const textarea = screen.getByLabelText('タイトルを編集') as HTMLTextAreaElement;
+    expect(textarea.value).toBe('元のタイトル');
+
+    fireEvent.change(textarea, { target: { value: '  新しい\n改行あり\r\nタイトル  ' } });
+    fireEvent.keyDown(textarea, { key: 'Enter' });
+
+    expect(onUpdateTitle).toHaveBeenCalledTimes(1);
+    expect(onUpdateTitle).toHaveBeenCalledWith('post-edit-enter', '新しい 改行あり タイトル');
+    expect(screen.queryByLabelText('タイトルを編集')).toBeNull();
+  });
+
+  it('保存ボタン押下でも改行をスペース置換・trim した新タイトルで onUpdateTitle が呼ばれる', () => {
+    const onUpdateTitle = vi.fn();
+    const post = makePost('post-edit-btn', { title: '元のタイトル' });
+    renderPostCard(post, vi.fn(), vi.fn(), onUpdateTitle);
+
+    fireEvent.click(screen.getByRole('button', { name: 'その他の操作' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'タイトルを編集' }));
+
+    const textarea = screen.getByLabelText('タイトルを編集') as HTMLTextAreaElement;
+    fireEvent.change(textarea, { target: { value: '  保存ボタン\nタイトル  ' } });
+    fireEvent.click(screen.getByRole('button', { name: '保存' }));
+
+    expect(onUpdateTitle).toHaveBeenCalledTimes(1);
+    expect(onUpdateTitle).toHaveBeenCalledWith('post-edit-btn', '保存ボタン タイトル');
+    expect(screen.queryByLabelText('タイトルを編集')).toBeNull();
+  });
+
+  it('日本語 IME 変換確定中（isComposing: true）の Enter では保存されず編集モードを維持する', () => {
+    const onUpdateTitle = vi.fn();
+    const post = makePost('post-edit-ime', { title: '元のタイトル' });
+    renderPostCard(post, vi.fn(), vi.fn(), onUpdateTitle);
+
+    fireEvent.click(screen.getByRole('button', { name: 'その他の操作' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'タイトルを編集' }));
+
+    const textarea = screen.getByLabelText('タイトルを編集') as HTMLTextAreaElement;
+    fireEvent.change(textarea, { target: { value: '変換中タイトル' } });
+    fireEvent.keyDown(textarea, { key: 'Enter', isComposing: true });
+
+    expect(onUpdateTitle).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('タイトルを編集')).toBeTruthy();
+  });
+
+  it('Escape キーおよび取消ボタンで onUpdateTitle を呼ばずに編集を終了する', () => {
+    const onUpdateTitle = vi.fn();
+    const post = makePost('post-edit-cancel', { title: '元のタイトル' });
+    renderPostCard(post, vi.fn(), vi.fn(), onUpdateTitle);
+
+    // Escape キーでキャンセル
+    fireEvent.click(screen.getByRole('button', { name: 'その他の操作' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'タイトルを編集' }));
+    const textarea1 = screen.getByLabelText('タイトルを編集') as HTMLTextAreaElement;
+    fireEvent.change(textarea1, { target: { value: '破棄する変更1' } });
+    fireEvent.keyDown(textarea1, { key: 'Escape' });
+
+    expect(onUpdateTitle).not.toHaveBeenCalled();
+    expect(screen.queryByLabelText('タイトルを編集')).toBeNull();
+    expect(screen.getByText('元のタイトル')).toBeTruthy();
+
+    // 取消ボタンでキャンセル
+    fireEvent.click(screen.getByRole('button', { name: 'その他の操作' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'タイトルを編集' }));
+    const textarea2 = screen.getByLabelText('タイトルを編集') as HTMLTextAreaElement;
+    fireEvent.change(textarea2, { target: { value: '破棄する変更2' } });
+    fireEvent.click(screen.getByRole('button', { name: '取消' }));
+
+    expect(onUpdateTitle).not.toHaveBeenCalled();
+    expect(screen.queryByLabelText('タイトルを編集')).toBeNull();
+    expect(screen.getByText('元のタイトル')).toBeTruthy();
+  });
+});

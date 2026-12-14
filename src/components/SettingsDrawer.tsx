@@ -53,6 +53,30 @@ export function SettingsDrawer({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
+  // ドロワー展開時は兄弟要素に inert を設定して背景操作を抑止する
+  // （フォーカス復元 effect より先に宣言し、閉じるときに inert 解除後にフォーカスを戻す）
+  const drawerRootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!isOpen) return;
+    const drawerEl = drawerRootRef.current;
+    const parentEl = drawerEl?.parentElement;
+    if (!drawerEl || !parentEl) return;
+
+    const siblingStates: Array<{ el: HTMLElement; prevInert: boolean }> = [];
+    for (const child of Array.from(parentEl.children)) {
+      if (child instanceof HTMLElement && child !== drawerEl) {
+        siblingStates.push({ el: child, prevInert: child.inert });
+        child.inert = true;
+      }
+    }
+
+    return () => {
+      for (const { el, prevInert } of siblingStates) {
+        el.inert = prevInert;
+      }
+    };
+  }, [isOpen]);
+
   // 開いたら閉じるボタンへフォーカスし、閉じたら開く直前の要素（ハンバーガーボタン）へ戻す
   const panelRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -116,7 +140,7 @@ export function SettingsDrawer({
   const isWorking = isStatusLoading || isStatusRefetching;
 
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 1000 }}>
+    <div ref={drawerRootRef} style={{ position: 'fixed', inset: 0, zIndex: 1000 }}>
       {/* 半透明暗転バックドロップ（タップで閉じる） */}
       <div
         onClick={onClose}

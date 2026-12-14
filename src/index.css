@@ -373,9 +373,23 @@ body {
   opacity: 0.7;
 }
 /* キーボード操作時のみフォーカスリングを表示 */
+button:focus-visible,
+a:focus-visible,
+[role="switch"]:focus-visible,
+[role="menuitem"]:focus-visible,
+[tabindex]:not([tabindex="-1"]):focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
 .chip-btn:focus-visible {
   outline: 2px solid var(--accent-primary);
   outline-offset: 2px;
+}
+
+/* 独自のフォーカス枠を持つ入力欄はオフセットを詰めて二重枠感を抑える */
+.input-field:focus-visible,
+.post-card__title-input:focus-visible {
+  outline-offset: 1px;
 }
 
 /* ==========================================================================
@@ -639,6 +653,26 @@ body {
   .scroll-to-top-btn:hover,
   .scroll-to-top-btn:active {
     transform: none !important;
+  }
+
+  .animate-slide-in-right,
+  .animate-fade-in,
+  .animate-spin,
+  .timeline-filter,
+  dialog,
+  dialog::backdrop,
+  body,
+  .glass,
+  .post-card,
+  .post-comments__item,
+  .input-field,
+  button:not(.scroll-to-top-btn),
+  a,
+  [role="switch"],
+  [role="switch"] > span {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
 

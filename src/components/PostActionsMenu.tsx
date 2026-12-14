@@ -10,12 +10,14 @@ export interface PostActionsMenuItem {
 
 /**
  * 投稿カードの「…」メニュー
- * - 外側クリック・Esc で閉じる（Esc の場合はトリガーボタンへフォーカスを戻す。TagPicker と同じ挙動）
+ * - 外側クリック・Esc・Tab で閉じる（Esc の場合はトリガーボタンへフォーカスを戻す）
+ * - ArrowDown / ArrowUp（循環）・Home / End でメニュー項目間を移動できる
  */
 export function PostActionsMenu({ items }: { items: PostActionsMenuItem[] }) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -29,6 +31,38 @@ export function PostActionsMenu({ items }: { items: PostActionsMenuItem[] }) {
         e.preventDefault();
         setIsOpen(false);
         triggerRef.current?.focus();
+        return;
+      }
+
+      if (e.key === 'Tab') {
+        setIsOpen(false);
+        return;
+      }
+
+      const menuItems = Array.from(
+        menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? []
+      );
+      if (menuItems.length === 0) return;
+
+      const currentIndex = menuItems.findIndex((el) => el === document.activeElement);
+
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        const nextIndex = currentIndex === -1 ? 0 : (currentIndex + 1) % menuItems.length;
+        menuItems[nextIndex]?.focus();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        const prevIndex =
+          currentIndex === -1
+            ? menuItems.length - 1
+            : (currentIndex - 1 + menuItems.length) % menuItems.length;
+        menuItems[prevIndex]?.focus();
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        menuItems[0]?.focus();
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        menuItems[menuItems.length - 1]?.focus();
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -56,6 +90,7 @@ export function PostActionsMenu({ items }: { items: PostActionsMenuItem[] }) {
 
       {isOpen && (
         <div
+          ref={menuRef}
           role="menu"
           className="glass"
           style={{
@@ -71,12 +106,12 @@ export function PostActionsMenu({ items }: { items: PostActionsMenuItem[] }) {
             boxShadow: 'var(--shadow-popover)',
           }}
         >
-          {items.map(({ label, icon: Icon, onSelect, danger }) => (
+          {items.map(({ label, icon: Icon, onSelect, danger }, index) => (
             <button
               key={label}
               type="button"
               role="menuitem"
-              autoFocus={label === items[0].label}
+              autoFocus={index === 0}
               onClick={() => {
                 setIsOpen(false);
                 onSelect();

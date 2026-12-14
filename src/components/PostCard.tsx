@@ -11,17 +11,21 @@ import { formatDate, formatFullDate } from '../utils/date';
 interface PostCardProps {
   post: Post;
   availableTags: Tag[];
+  selectedTagIds?: string[];
   onTogglePin?: (id: string, pinned: boolean) => void;
   onArchive?: (id: string) => void;
   onUpdateTitle?: (id: string, title: string) => void;
+  onToggleTag?: (tagId: string) => void;
 }
 
 export function PostCard({
   post,
   availableTags,
+  selectedTagIds,
   onTogglePin,
   onArchive,
   onUpdateTitle,
+  onToggleTag,
 }: PostCardProps) {
   const [showDetails, setShowDetails] = useState(false);
   const [showComments, setShowComments] = useState(false);
@@ -89,9 +93,12 @@ export function PostCard({
   const resolvedTags = post.tags
     .map((t) => {
       const found = availableTags.find((at) => at.id === t.id);
-      return found ? found.name : t.name || '';
+      return {
+        id: t.id,
+        name: found ? found.name : t.name || '',
+      };
     })
-    .filter(Boolean);
+    .filter((t) => Boolean(t.name));
 
   const cardClassName = [
     'glass post-card',
@@ -171,11 +178,28 @@ export function PostCard({
       {/* タグ一覧バッジ */}
       {resolvedTags.length > 0 && (
         <div className="post-card__tags">
-          {resolvedTags.map((name, i) => (
-            <span key={i} className="post-card__tag">
-              #{name}
-            </span>
-          ))}
+          {resolvedTags.map((tag) => {
+            if (!onToggleTag) {
+              return (
+                <span key={tag.id} className="post-card__tag">
+                  #{tag.name}
+                </span>
+              );
+            }
+            const isSelected = Boolean(selectedTagIds?.includes(tag.id));
+            return (
+              <button
+                type="button"
+                key={tag.id}
+                className="post-card__tag post-card__tag--interactive"
+                aria-pressed={isSelected}
+                onClick={() => onToggleTag(tag.id)}
+                title={isSelected ? `#${tag.name} の絞り込みを解除` : `#${tag.name} で絞り込む`}
+              >
+                #{tag.name}
+              </button>
+            );
+          })}
         </div>
       )}
 

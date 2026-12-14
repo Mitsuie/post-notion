@@ -307,9 +307,11 @@ export function Timeline({
               key={post.id}
               post={post}
               availableTags={availableTags}
+              selectedTagIds={filter.selectedTagIds}
               onTogglePin={onTogglePin}
               onArchive={onArchive}
               onUpdateTitle={onUpdateTitle}
+              onToggleTag={handleToggleTag}
             />
           ))}
         </div>

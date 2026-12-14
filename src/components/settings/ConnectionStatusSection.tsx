@@ -1,6 +1,7 @@
 import { RefreshCw, Database, Calendar, ShieldCheck } from 'lucide-react';
 import { DbStatusCard } from '../DbStatusCard';
 import type { StatusData } from '../../types';
+import '../SettingsDrawer.css';
 
 interface ConnectionStatusSectionProps {
   statusData?: StatusData;
@@ -17,41 +18,13 @@ export function ConnectionStatusSection({
 }: ConnectionStatusSectionProps) {
   return (
     <section>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: '10px',
-        }}
-      >
-        <div
-          style={{
-            fontSize: '0.75rem',
-            fontWeight: 600,
-            color: 'var(--text-muted)',
-            textTransform: 'uppercase',
-            letterSpacing: '0.05em',
-          }}
-        >
-          Notion 接続状況
-        </div>
+      <div className="settings-section__header">
+        <div className="settings-section__title">Notion 接続状況</div>
         <button
           type="button"
           onClick={onRefetch}
           disabled={isWorking}
-          style={{
-            background: 'none',
-            border: 'none',
-            color: 'var(--accent-primary)',
-            fontSize: '0.75rem',
-            cursor: isWorking ? 'not-allowed' : 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '4px',
-            padding: 0,
-            opacity: isWorking ? 0.6 : 1,
-          }}
+          className="settings-connection__refetch"
           title="接続状態を再チェック"
         >
           <RefreshCw size={11} className={isWorking ? 'animate-spin' : ''} />
@@ -60,30 +33,16 @@ export function ConnectionStatusSection({
       </div>
 
       {isLoading ? (
-        <div
-          style={{
-            padding: '20px',
-            textAlign: 'center',
-            color: 'var(--text-muted)',
-            background: 'var(--bg-tertiary)',
-            borderRadius: 'var(--radius-md)',
-            border: '1px solid var(--border-color)',
-            fontSize: '0.8rem',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '8px',
-          }}
-        >
+        <div className="settings-connection__loading">
           <RefreshCw size={14} className="animate-spin" />
           <span>Notion接続を確認中...</span>
         </div>
       ) : statusData ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+        <div className="settings-connection__list">
           {/* Posts データベース */}
           <DbStatusCard
             title={statusData.postsDb?.title || 'ポストDB'}
-            icon={<Database size={13} style={{ color: 'var(--accent-primary)' }} />}
+            icon={<Database size={13} className="settings-connection__icon--accent" />}
             connected={statusData.postsDb?.connected}
             idMasked={statusData.postsDb?.idMasked}
             properties={statusData.postsDb?.properties}
@@ -95,13 +54,13 @@ export function ConnectionStatusSection({
           {statusData.tagsDb?.configured && (
             <DbStatusCard
               title={statusData.tagsDb?.title || 'タグDB'}
-              icon={<Database size={13} style={{ color: '#10b981' }} />}
+              icon={<Database size={13} className="settings-connection__icon--tags" />}
               connected={statusData.tagsDb?.connected}
               configured={statusData.tagsDb?.configured ?? false}
               idMasked={statusData.tagsDb?.idMasked}
               extraInfo={
                 statusData.tagsDb?.connected && typeof statusData.tagsDb?.tagsCount === 'number' ? (
-                  <span style={{ color: 'var(--text-secondary)', fontWeight: 500 }}>
+                  <span className="settings-connection__extra-info">
                     {statusData.tagsDb.tagsCount}件のタグ登録
                   </span>
                 ) : undefined
@@ -115,15 +74,13 @@ export function ConnectionStatusSection({
           {statusData.dailyReportDb?.configured && (
             <DbStatusCard
               title={statusData.dailyReportDb?.title || '日報DB'}
-              icon={<Calendar size={13} style={{ color: 'var(--accent-primary)' }} />}
+              icon={<Calendar size={13} className="settings-connection__icon--accent" />}
               connected={statusData.dailyReportDb?.connected}
               configured={statusData.dailyReportDb?.configured ?? false}
               idMasked={statusData.dailyReportDb?.idMasked}
               extraInfo={
                 statusData.dailyReportDb?.connected ? (
-                  <span style={{ color: 'var(--text-secondary)', fontWeight: 500 }}>
-                    連携中
-                  </span>
+                  <span className="settings-connection__extra-info">連携中</span>
                 ) : undefined
               }
               error={statusData.dailyReportDb?.error}
@@ -132,50 +89,18 @@ export function ConnectionStatusSection({
           )}
 
           {/* API認証ステータス */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              padding: '8px 12px',
-              background: 'var(--bg-tertiary)',
-              borderRadius: 'var(--radius-md)',
-              border: '1px solid var(--border-color)',
-              fontSize: '0.75rem',
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                color: 'var(--text-secondary)',
-              }}
-            >
-              <ShieldCheck size={14} style={{ color: 'var(--success)' }} />
+          <div className="settings-connection__auth">
+            <div className="settings-connection__auth-label">
+              <ShieldCheck size={14} className="settings-connection__icon--success" />
               <span>API認証キー</span>
             </div>
-            <span
-              style={{
-                color: 'var(--text-muted)',
-                fontFamily: 'monospace',
-                fontSize: '0.7rem',
-              }}
-            >
+            <span className="settings-connection__auth-value">
               {statusData.environment?.notionApiKeyConfigured === false ? '未設定' : '設定済み'}
             </span>
           </div>
         </div>
       ) : (
-        <div
-          style={{
-            padding: '12px',
-            background: 'var(--bg-tertiary)',
-            borderRadius: 'var(--radius-md)',
-            fontSize: '0.8rem',
-            color: 'var(--text-muted)',
-          }}
-        >
+        <div className="settings-connection__empty">
           ステータス情報が取得できませんでした
         </div>
       )}

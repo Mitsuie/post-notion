@@ -1,6 +1,7 @@
 import { Pin, Calendar, Hash } from 'lucide-react';
 import { ToggleSwitch } from '../ToggleSwitch';
 import type { UserPreferences } from '../../hooks/useUserPreferences';
+import '../SettingsDrawer.css';
 
 interface PreferencesSectionProps {
   preferences: UserPreferences;
@@ -23,46 +24,18 @@ export function PreferencesSection({
 }: PreferencesSectionProps) {
   return (
     <section>
-      <div
-        style={{
-          fontSize: '0.75rem',
-          fontWeight: 600,
-          color: 'var(--text-muted)',
-          textTransform: 'uppercase',
-          letterSpacing: '0.05em',
-          marginBottom: '10px',
-        }}
-      >
+      <div className="settings-section__title">
         投稿デフォルト設定 (Post Preferences)
       </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+      <div className="settings-prefs__list">
         {/* ピン留めデフォルト設定 */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '10px 12px',
-            background: 'var(--bg-tertiary)',
-            borderRadius: 'var(--radius-md)',
-            border: '1px solid var(--border-color)',
-          }}
-        >
+        <div className="settings-prefs__item">
           <div>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                fontSize: '0.82rem',
-                fontWeight: 600,
-                color: 'var(--text-primary)',
-              }}
-            >
-              <Pin size={14} style={{ color: 'var(--pinned-color)' }} />
+            <div className="settings-prefs__item-title">
+              <Pin size={14} className="settings-prefs__icon--pin" />
               <span>ピン留めのデフォルト</span>
             </div>
-            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+            <div className="settings-prefs__item-desc">
               新規作成時の初期ピン留め状態
             </div>
           </div>
@@ -78,32 +51,13 @@ export function PreferencesSection({
 
         {/* 日報連携デフォルト設定 (日報DBアクセス可能時のみ表示) */}
         {canAccessDailyReport && (
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              padding: '10px 12px',
-              background: 'var(--bg-tertiary)',
-              borderRadius: 'var(--radius-md)',
-              border: '1px solid var(--border-color)',
-            }}
-          >
+          <div className="settings-prefs__item">
             <div>
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  fontSize: '0.82rem',
-                  fontWeight: 600,
-                  color: 'var(--text-primary)',
-                }}
-              >
-                <Calendar size={14} style={{ color: 'var(--accent-primary)' }} />
+              <div className="settings-prefs__item-title">
+                <Calendar size={14} className="settings-prefs__icon--accent" />
                 <span>日報連携のデフォルト</span>
               </div>
-              <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+              <div className="settings-prefs__item-desc">
                 当日の日報ページへの自動連携
               </div>
             </div>
@@ -124,32 +78,13 @@ export function PreferencesSection({
 
         {/* タグ選択の必須化設定 (タグDBアクセス可能時のみ表示) */}
         {canAccessTags && (
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              padding: '10px 12px',
-              background: 'var(--bg-tertiary)',
-              borderRadius: 'var(--radius-md)',
-              border: '1px solid var(--border-color)',
-            }}
-          >
+          <div className="settings-prefs__item">
             <div>
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  fontSize: '0.82rem',
-                  fontWeight: 600,
-                  color: 'var(--text-primary)',
-                }}
-              >
-                <Hash size={14} style={{ color: 'var(--accent-primary)' }} />
+              <div className="settings-prefs__item-title">
+                <Hash size={14} className="settings-prefs__icon--accent" />
                 <span>タグ選択の必須化</span>
               </div>
-              <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+              <div className="settings-prefs__item-desc">
                 投稿時に1つ以上のタグ選択を必須にする
               </div>
             </div>

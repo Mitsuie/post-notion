@@ -8,6 +8,7 @@ import { PreferencesSection } from './settings/PreferencesSection';
 import { ConnectionStatusSection } from './settings/ConnectionStatusSection';
 import { SyncSection } from './settings/SyncSection';
 import { ShortcutsHelpSection } from './settings/ShortcutsHelpSection';
+import './SettingsDrawer.css';
 
 export interface SettingsDrawerProps {
   isOpen: boolean;
@@ -140,18 +141,11 @@ export function SettingsDrawer({
   const isWorking = isStatusLoading || isStatusRefetching;
 
   return (
-    <div ref={drawerRootRef} style={{ position: 'fixed', inset: 0, zIndex: 1000 }}>
+    <div ref={drawerRootRef} className="settings-drawer">
       {/* 半透明暗転バックドロップ（タップで閉じる） */}
       <div
         onClick={onClose}
-        className="animate-fade-in"
-        style={{
-          position: 'absolute',
-          inset: 0,
-          background: 'rgba(0, 0, 0, 0.45)',
-          backdropFilter: 'blur(3px)',
-          WebkitBackdropFilter: 'blur(3px)',
-        }}
+        className="settings-drawer__backdrop animate-fade-in"
       />
 
       {/* ドロワーパネル本体（右からスライドイン） */}
@@ -161,38 +155,13 @@ export function SettingsDrawer({
         aria-modal="true"
         aria-labelledby="settings-title"
         onKeyDown={handlePanelKeyDown}
-        className="animate-slide-in-right glass"
-        style={{
-          position: 'absolute',
-          top: 0,
-          right: 0,
-          bottom: 0,
-          width: '100%',
-          maxWidth: '380px',
-          background: 'var(--bg-primary)',
-          borderLeft: '1px solid var(--border-color)',
-          boxShadow: 'var(--shadow-popover)',
-          display: 'flex',
-          flexDirection: 'column',
-          zIndex: 1001,
-        }}
+        className="settings-drawer__panel animate-slide-in-right glass"
       >
         {/* ドロワーヘッダー */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            paddingTop: 'var(--app-safe-top)',
-            paddingBottom: '16px',
-            paddingLeft: '20px',
-            paddingRight: 'max(env(safe-area-inset-right, 0px), 20px)',
-            borderBottom: '1px solid var(--border-color)',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Sliders size={18} style={{ color: 'var(--accent-primary)' }} />
-            <span id="settings-title" style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+        <div className="settings-drawer__header">
+          <div className="settings-drawer__title-wrap">
+            <Sliders size={18} className="settings-drawer__title-icon" />
+            <span id="settings-title" className="settings-drawer__title">
               設定 & ステータス
             </span>
           </div>
@@ -201,16 +170,7 @@ export function SettingsDrawer({
             ref={closeButtonRef}
             onClick={onClose}
             aria-label="閉じる"
-            style={{
-              background: 'none',
-              border: 'none',
-              color: 'var(--text-muted)',
-              cursor: 'pointer',
-              padding: '4px',
-              display: 'flex',
-              alignItems: 'center',
-              borderRadius: 'var(--radius-sm)',
-            }}
+            className="settings-drawer__close"
             title="閉じる (Esc)"
           >
             <X size={18} />
@@ -218,17 +178,7 @@ export function SettingsDrawer({
         </div>
 
         {/* ドロワーコンテンツ（スクロール可能エリア） */}
-        <div
-          style={{
-            flex: 1,
-            overflowY: 'auto',
-            padding: '20px',
-            paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 28px)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '24px',
-          }}
-        >
+        <div className="settings-drawer__content">
           {/* セクション1: 外観（テーマ設定） */}
           <ThemeSection theme={theme} onToggleTheme={onToggleTheme} />
 

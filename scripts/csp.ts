@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 
-// Content-Security-Policy（SEC-08）。まず Report-Only で導入し、違反がないことを確認してから本適用する
+// Content-Security-Policy（SEC-02 で本適用化）
 // Cloudflare Pages（ビルド時に dist/_headers へ書き出す）と Node.js サーバー（dist/index.html から計算）の両方がこの処理を使う
-export const CSP_HEADER_NAME = 'Content-Security-Policy-Report-Only';
+export const CSP_HEADER_NAME = 'Content-Security-Policy';
 
 // HTML コメントとスクリプト要素を出現順に走査する（コメント内の <script> を拾わないため）
 const COMMENT_OR_SCRIPT = /<!--[\s\S]*?-->|<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
@@ -32,7 +32,7 @@ export function buildContentSecurityPolicy(html: string): string {
   const directives: [string, string[]][] = [
     ['default-src', ["'self'"]],
     ['script-src', ["'self'", ...computeInlineScriptHashes(html)]],
-    // インラインスタイル（QA-11）が残っているため 'unsafe-inline' は当面許可する
+    // インラインスタイル（QA-04 で対処中・完了後に別途見直す）が残っているため 'unsafe-inline' は当面許可する
     ['style-src', ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com']],
     ['font-src', ['https://fonts.gstatic.com']],
     // 本文の画像は Notion 等の外部 URL を表示する
@@ -47,13 +47,19 @@ export function buildContentSecurityPolicy(html: string): string {
   return directives.map(([name, sources]) => `${name} ${sources.join(' ')}`).join('; ');
 }
 
-// Cloudflare Pages の _headers の「/*」ブロックに CSP を追加する（既存の CSP 行は置き換える）
+// Cloudflare Pages の _headers の「/*」ブロックに CSP を追加する（既存の CSP / Report-Only 行は置き換える）
 export function addCspToHeadersFile(headers: string, policy: string): string {
   const cspLine = `  ${CSP_HEADER_NAME}: ${policy}`;
   const lines = headers
     .replace(/\r\n?/g, '\n')
     .split('\n')
-    .filter((line) => !line.trimStart().toLowerCase().startsWith(`${CSP_HEADER_NAME.toLowerCase()}:`));
+    .filter((line) => {
+      const normalized = line.trimStart().toLowerCase();
+      return (
+        !normalized.startsWith(`${CSP_HEADER_NAME.toLowerCase()}:`) &&
+        !normalized.startsWith('content-security-policy-report-only:')
+      );
+    });
   const index = lines.findIndex((line) => line.trim() === '/*');
   if (index === -1) {
     while (lines.length > 0 && lines[lines.length - 1].trim() === '') lines.pop();

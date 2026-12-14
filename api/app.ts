@@ -10,13 +10,21 @@ import { configRouter } from './routes/config.ts';
 export const app = new Hono<{ Bindings: Bindings }>();
 
 // セキュリティ関連ヘッダー（public/_headers と同じ方針。Pages Functions の応答には _headers が適用されないため付与する）
+// contentSecurityPolicy は HTML 静的配信（server/index.ts）と共有するためここには含めず、下の /api/* 専用ミドルウェアで付与する
 export const SECURE_HEADERS_OPTIONS: NonNullable<Parameters<typeof secureHeaders>[0]> = {
   xFrameOptions: 'DENY',
+  xContentTypeOptions: 'nosniff',
   referrerPolicy: 'strict-origin-when-cross-origin',
   permissionsPolicy: { camera: [], microphone: [], geolocation: [] },
 };
 
 app.use('*', secureHeaders(SECURE_HEADERS_OPTIONS));
+
+// /api/* 応答専用の厳格な CSP（JSON API のためスクリプトやフレーム埋め込みを全面禁止する）
+app.use('/api/*', async (c, next) => {
+  await next();
+  c.header('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
+});
 
 // CSRF 対策: フォーム由来の Content-Type での書き込みは同一オリジンのみ許可
 app.use('/api/*', csrf());

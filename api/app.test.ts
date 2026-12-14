@@ -65,6 +65,7 @@ describe('CSRF 対策・Content-Type 検証', () => {
 describe('セキュリティヘッダー', () => {
   it('/api/health のレスポンスに付与される', async () => {
     const res = await app.request(`${ORIGIN}/api/health`);
+    expect(res.headers.get('content-security-policy')).toBe("default-src 'none'; frame-ancestors 'none'");
     expect(res.headers.get('x-content-type-options')).toBe('nosniff');
     expect(res.headers.get('x-frame-options')).toBe('DENY');
     expect(res.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
@@ -81,6 +82,7 @@ describe('未定義 /api/* ルートの 404 JSON 応答', () => {
       error: 'Not Found',
       message: '指定された API エンドポイントは存在しません',
     });
+    expect(res.headers.get('content-security-policy')).toBe("default-src 'none'; frame-ancestors 'none'");
     expect(res.headers.get('x-content-type-options')).toBe('nosniff');
     expect(res.headers.get('x-frame-options')).toBe('DENY');
     expect(res.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
@@ -98,6 +100,7 @@ describe('未定義 /api/* ルートの 404 JSON 応答', () => {
       error: 'Not Found',
       message: '指定された API エンドポイントは存在しません',
     });
+    expect(res.headers.get('content-security-policy')).toBe("default-src 'none'; frame-ancestors 'none'");
     expect(res.headers.get('x-content-type-options')).toBe('nosniff');
     expect(res.headers.get('x-frame-options')).toBe('DENY');
   });

@@ -4,6 +4,14 @@ import { app } from '../app.ts';
 import { invalidateSchemaCache } from '../utils/schema.ts';
 import { NOTION_UNAVAILABLE_MESSAGE, TAG_LIMIT_HINT, CREATE_TIMEOUT_MESSAGE } from '../utils/errors.ts';
 import { toRichText } from '../utils/richText.ts';
+import {
+  MAX_TITLE_LENGTH,
+  MAX_BODY_LENGTH,
+  MAX_BODY_BLOCKS,
+  MAX_COMMENT_LENGTH,
+  MAX_TAG_IDS,
+  countCodePoints,
+} from '../utils/limits.ts';
 
 const ORIGIN = 'http://localhost';
 const POSTS_DB = '0123456789abcdef0123456789abcdef';
@@ -446,5 +454,127 @@ describe('データソース API（Notion API 2025-09-03）', () => {
       throw new Error(`unexpected ${method} ${path}`);
     });
     expect((await call('PATCH', `/api/posts/${PAGE_ID}`, JSON.stringify({ archived: true }))).status).toBe(200);
+  });
+});
+
+describe('入力サイズおよびブロック数の上限バリデーション', () => {
+  beforeEach(() => invalidateSchemaCache());
+
+  function mockCreatePostSuccess() {
+    notion.mockImplementation(async ({ path, method }: any) => {
+      if (method === 'get' && path === `databases/${POSTS_DB}`) return { data_sources: [{ id: POSTS_DS }] };
+      if (method === 'get' && path === `data_sources/${POSTS_DS}`) return { properties: { Name: { type: 'title' }, タグ: { type: 'relation' } } };
+      if (method === 'post' && path === 'pages') return { id: PAGE_ID };
+      if (method === 'patch' && path.startsWith('blocks/')) return { results: [] };
+      throw new Error(`unexpected ${method} ${path}`);
+    });
+  }
+
+  function mockUpdateTitleSuccess() {
+    notion.mockImplementation(async ({ path, method }: any) => {
+      if (method === 'get' && path === `pages/${PAGE_ID}`) return { id: PAGE_ID, parent: { database_id: POSTS_DB }, properties: {} };
+      if (method === 'get' && path === `databases/${POSTS_DB}`) return { data_sources: [{ id: POSTS_DS }] };
+      if (method === 'get' && path === `data_sources/${POSTS_DS}`) return { properties: { Name: { type: 'title' } } };
+      if (method === 'patch' && path === `pages/${PAGE_ID}`) return { id: PAGE_ID };
+      throw new Error(`unexpected ${method} ${path}`);
+    });
+  }
+
+  function mockCreateCommentSuccess() {
+    notion.mockImplementation(async ({ path, method }: any) => {
+      if (method === 'get' && path === `pages/${PAGE_ID}`) return { id: PAGE_ID, parent: { database_id: POSTS_DB }, properties: {} };
+      if (method === 'post' && path === 'comments') return { id: 'c1', discussion_id: 'd1', rich_text: [{ plain_text: 'ok' }] };
+      throw new Error(`unexpected ${method} ${path}`);
+    });
+  }
+
+  it('countCodePoints はサロゲートペア（絵文字）を 1 文字として数える', () => {
+    expect(countCodePoints('😀a𠮷')).toBe(3);
+  });
+
+  it('POST /api/posts: タイトル上限ちょうどは通過し（絵文字含む）、上限 + 1 で Notion API を呼ばず 400', async () => {
+    mockCreatePostSuccess();
+    const exactTitle = '😀'.repeat(MAX_TITLE_LENGTH);
+    const okRes = await call('POST', '/api/posts', JSON.stringify({ title: exactTitle, linkDailyReport: false }));
+    expect(okRes.status).toBe(200);
+    expect(notion).toHaveBeenCalled();
+
+    notion.mockClear();
+    const overRes = await call('POST', '/api/posts', JSON.stringify({ title: `${exactTitle}a`, linkDailyReport: false }));
+    expect(overRes.status).toBe(400);
+    expect(await overRes.json()).toMatchObject({ error: 'Title too long' });
+    expect(notion).not.toHaveBeenCalled();
+  });
+
+  it('PATCH /api/posts/:id: タイトル上限ちょうどは通過し、上限 + 1 で Notion API を呼ばず 400', async () => {
+    mockUpdateTitleSuccess();
+    const exactTitle = 'a'.repeat(MAX_TITLE_LENGTH);
+    const okRes = await call('PATCH', `/api/posts/${PAGE_ID}`, JSON.stringify({ title: exactTitle }));
+    expect(okRes.status).toBe(200);
+    expect(notion).toHaveBeenCalled();
+
+    notion.mockClear();
+    const overRes = await call('PATCH', `/api/posts/${PAGE_ID}`, JSON.stringify({ title: `${exactTitle}a` }));
+    expect(overRes.status).toBe(400);
+    expect(await overRes.json()).toMatchObject({ error: 'Title too long' });
+    expect(notion).not.toHaveBeenCalled();
+  });
+
+  it('POST /api/posts: タグ件数上限ちょうどは通過し、上限 + 1 で Notion API を呼ばず 400', async () => {
+    mockCreatePostSuccess();
+    const makeTagId = (i: number) => i.toString(16).padStart(32, '0');
+    const exactTags = Array.from({ length: MAX_TAG_IDS }, (_, i) => makeTagId(i));
+    const okRes = await call('POST', '/api/posts', JSON.stringify({ title: 'a', tagIds: exactTags, linkDailyReport: false }));
+    expect(okRes.status).toBe(200);
+    expect(notion).toHaveBeenCalled();
+
+    notion.mockClear();
+    const overTags = [...exactTags, makeTagId(MAX_TAG_IDS)];
+    const overRes = await call('POST', '/api/posts', JSON.stringify({ title: 'a', tagIds: overTags, linkDailyReport: false }));
+    expect(overRes.status).toBe(400);
+    expect(await overRes.json()).toMatchObject({ error: 'Too many tags' });
+    expect(notion).not.toHaveBeenCalled();
+  });
+
+  it('POST /api/posts: 本文文字数上限ちょうどは通過し、上限 + 1 で Notion API を呼ばず 400', async () => {
+    mockCreatePostSuccess();
+    const exactBody = 'あ'.repeat(MAX_BODY_LENGTH);
+    const okRes = await call('POST', '/api/posts', JSON.stringify({ title: 'a', body: exactBody, linkDailyReport: false }));
+    expect(okRes.status).toBe(200);
+    expect(notion).toHaveBeenCalled();
+
+    notion.mockClear();
+    const overRes = await call('POST', '/api/posts', JSON.stringify({ title: 'a', body: `${exactBody}あ`, linkDailyReport: false }));
+    expect(overRes.status).toBe(400);
+    expect(await overRes.json()).toMatchObject({ error: 'Body too long' });
+    expect(notion).not.toHaveBeenCalled();
+  });
+
+  it('POST /api/posts: 本文ブロック数上限（1,000件）は通過し、1,001件で Notion API を呼ばず 400', async () => {
+    mockCreatePostSuccess();
+    const makeList = (count: number) => Array.from({ length: count }, (_, i) => `- item ${i}`).join('\n');
+    const okRes = await call('POST', '/api/posts', JSON.stringify({ title: 'a', body: makeList(MAX_BODY_BLOCKS), linkDailyReport: false }));
+    expect(okRes.status).toBe(200);
+    expect(notion).toHaveBeenCalled();
+
+    notion.mockClear();
+    const overRes = await call('POST', '/api/posts', JSON.stringify({ title: 'a', body: makeList(MAX_BODY_BLOCKS + 1), linkDailyReport: false }));
+    expect(overRes.status).toBe(400);
+    expect(await overRes.json()).toMatchObject({ error: 'Body too large' });
+    expect(notion).not.toHaveBeenCalled();
+  });
+
+  it('POST /api/posts/:id/comments: コメント文字数上限ちょうどは通過し、上限 + 1 で Notion API を呼ばず 400', async () => {
+    mockCreateCommentSuccess();
+    const exactComment = '😀'.repeat(MAX_COMMENT_LENGTH);
+    const okRes = await call('POST', `/api/posts/${PAGE_ID}/comments`, JSON.stringify({ text: exactComment }));
+    expect(okRes.status).toBe(201);
+    expect(notion).toHaveBeenCalled();
+
+    notion.mockClear();
+    const overRes = await call('POST', `/api/posts/${PAGE_ID}/comments`, JSON.stringify({ text: `${exactComment}a` }));
+    expect(overRes.status).toBe(400);
+    expect(await overRes.json()).toMatchObject({ error: 'Comment too long' });
+    expect(notion).not.toHaveBeenCalled();
   });
 });

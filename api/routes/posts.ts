@@ -35,6 +35,14 @@ import { chunk, CHILDREN_MAX } from '../utils/blocks.ts';
 import { resolveDailyReportPageId } from '../utils/dailyReport.ts';
 import { syncCommentsCount, incrementCommentsCount, listAllComments } from '../utils/comments.ts';
 import { isNotionId, readJson, assertPostsPage } from '../utils/validate.ts';
+import {
+  MAX_TITLE_LENGTH,
+  MAX_BODY_LENGTH,
+  MAX_BODY_BLOCKS,
+  MAX_COMMENT_LENGTH,
+  MAX_TAG_IDS,
+  countCodePoints,
+} from '../utils/limits.ts';
 import { toClientError } from '../utils/errors.ts';
 
 export const postsRouter = new Hono<{ Bindings: Bindings }>();
@@ -132,14 +140,43 @@ postsRouter.post('/', async (c) => {
     return c.json({ error: 'Title is required', message: 'タイトルを入力してください' }, 400);
   }
 
+  const sanitizedTitle = payload.title.replace(/[\r\n]+/g, ' ').trim();
+  if (countCodePoints(sanitizedTitle) > MAX_TITLE_LENGTH) {
+    return c.json(
+      { error: 'Title too long', message: `タイトルは${MAX_TITLE_LENGTH}文字以内で入力してください` },
+      400
+    );
+  }
+  if (payload.tagIds && payload.tagIds.length > MAX_TAG_IDS) {
+    return c.json(
+      { error: 'Too many tags', message: `タグは${MAX_TAG_IDS}件以内で指定してください` },
+      400
+    );
+  }
+  if (payload.body && countCodePoints(payload.body) > MAX_BODY_LENGTH) {
+    return c.json(
+      { error: 'Body too long', message: `本文は${MAX_BODY_LENGTH}文字以内で入力してください` },
+      400
+    );
+  }
+  const blocks =
+    payload.body && payload.body.trim() ? parseMarkdownToNotionBlocks(payload.body) : [];
+  if (blocks.length > MAX_BODY_BLOCKS) {
+    return c.json(
+      {
+        error: 'Body too large',
+        message: `本文のブロック数が上限（${MAX_BODY_BLOCKS}件）を超えています`,
+      },
+      400
+    );
+  }
+
   const notion = getNotionClient(env.NOTION_API_KEY);
 
   try {
     // データベースのプロパティ名を解決（5分間キャッシュ）
     const { titleKey, tagsKey, pinnedKey, dailyReportKey, commentsCountKey } =
       await getPostsSchema(notion, env.NOTION_POSTS_DATABASE_ID);
-
-    const sanitizedTitle = payload.title.replace(/[\r\n]+/g, ' ').trim();
 
     const properties: NonNullable<CreatePageParameters['properties']> = {
       [titleKey]: {
@@ -197,9 +234,9 @@ postsRouter.post('/', async (c) => {
 
     // Markdown本文をNotionネイティブ階層ブロック（children）へ変換し、100件ずつに分割
     const blockChunks =
-      payload.body && payload.body.trim()
+      blocks.length > 0
         ? chunk(
-            parseMarkdownToNotionBlocks(payload.body) as unknown as NonNullable<CreatePageParameters['children']>,
+            blocks as unknown as NonNullable<CreatePageParameters['children']>,
             CHILDREN_MAX
           )
         : [];
@@ -274,6 +311,12 @@ postsRouter.patch('/:id', async (c) => {
   const newTitle = payload.title?.replace(/[\r\n]+/g, ' ').trim();
   if (payload.title !== undefined && !newTitle) {
     return c.json({ error: 'Title is required', message: 'タイトルを入力してください' }, 400);
+  }
+  if (newTitle && countCodePoints(newTitle) > MAX_TITLE_LENGTH) {
+    return c.json(
+      { error: 'Title too long', message: `タイトルは${MAX_TITLE_LENGTH}文字以内で入力してください` },
+      400
+    );
   }
   const notion = getNotionClient(env.NOTION_API_KEY);
 
@@ -432,6 +475,12 @@ postsRouter.post('/:id/comments', async (c) => {
 
   if (!text) {
     return c.json({ error: 'Comment text is required', message: 'コメントを入力してください' }, 400);
+  }
+  if (countCodePoints(text) > MAX_COMMENT_LENGTH) {
+    return c.json(
+      { error: 'Comment too long', message: `コメントは${MAX_COMMENT_LENGTH}文字以内で入力してください` },
+      400
+    );
   }
 
   const notion = getNotionClient(env.NOTION_API_KEY);

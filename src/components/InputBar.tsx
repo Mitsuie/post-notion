@@ -3,6 +3,7 @@ import { Send, Pin, X, Calendar } from 'lucide-react';
 import type { Tag, CreatePostInput } from '../types';
 import { TagPicker } from './TagPicker';
 import { useMarkdownShortcuts } from '../hooks/useMarkdownShortcuts';
+import { useAutoResizeTextarea } from '../hooks/useAutoResizeTextarea';
 import { useDraft } from '../hooks/useDraft';
 import { getTodayLocalDateString } from '../utils/date';
 
@@ -180,6 +181,9 @@ export function InputBar({
     onSend: handleSend,
   });
 
+  // 本文欄の自動高さ調整
+  useAutoResizeTextarea(bodyTextareaRef, body, 280);
+
   const toggleTag = (tag: Tag) => {
     if (tagLimit === 1) {
       // 1件制限モード: 選択済みなら解除、別のタグなら置き換え
@@ -243,7 +247,7 @@ export function InputBar({
         className="input-field input-body"
         style={{
           lineHeight: 1.6,
-          resize: 'vertical',
+          resize: 'none',
           marginTop: '0px',
           marginBottom: selectedTags.length > 0 ? '12px' : '8px',
         }}

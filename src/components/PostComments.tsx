@@ -1,8 +1,10 @@
-import { useState } from 'react';
-import type { FormEvent, KeyboardEvent } from 'react';
+import { useState, useRef } from 'react';
+import type { FormEvent } from 'react';
 import { MarkdownView } from './MarkdownView';
 import { MessageCircle, Send, X, User, Loader2, AlertCircle, RefreshCw } from 'lucide-react';
 import { usePostComments, useCreateComment } from '../hooks/usePostComments';
+import { useMarkdownShortcuts } from '../hooks/useMarkdownShortcuts';
+import { useAutoResizeTextarea } from '../hooks/useAutoResizeTextarea';
 import { formatDate, formatFullDate } from '../utils/date';
 import { useToast } from './Toast';
 
@@ -29,6 +31,7 @@ export function PostComments({
   onCloseReplyForm,
 }: PostCommentsProps) {
   const [replyText, setReplyText] = useState('');
+  const replyTextareaRef = useRef<HTMLTextAreaElement>(null);
   const toast = useToast();
 
   // コメント展開または返信フォーム表示時のみオンデマンドでコメント一覧を取得
@@ -69,14 +72,15 @@ export function PostComments({
     );
   };
 
-  // コメント入力欄キーボード操作 (Cmd/Ctrl + Enter で即時送信、通常のEnterは改行)
-  const handleReplyKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.nativeEvent.isComposing) return;
-    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
-      e.preventDefault();
-      handleReplySubmit();
-    }
-  };
+  // 返信欄の自動高さ調整
+  useAutoResizeTextarea(replyTextareaRef, replyText, 220, showReplyForm);
+
+  // コメント入力欄キーボード操作 (Markdown自動継続、Tabインデント、Cmd/Ctrl + Enter で即時送信)
+  const { handleKeyDown: handleReplyKeyDown } = useMarkdownShortcuts({
+    textareaRef: replyTextareaRef,
+    onChange: setReplyText,
+    onSend: () => handleReplySubmit(),
+  });
 
   if (!showComments && !showReplyForm) {
     return null;
@@ -100,6 +104,7 @@ export function PostComments({
           </div>
 
           <textarea
+            ref={replyTextareaRef}
             value={replyText}
             onChange={(e) => setReplyText(e.target.value)}
             onKeyDown={handleReplyKeyDown}

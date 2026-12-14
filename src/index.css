@@ -929,7 +929,7 @@ body {
 
 .post-comments__input {
   line-height: 1.5;
-  resize: vertical;
+  resize: none;
 }
 
 .post-comments__form-actions {

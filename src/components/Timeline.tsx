@@ -99,27 +99,18 @@ export function Timeline({
   return (
     <section>
       {/* タイムラインヘッダー & コントロールバー */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: '12px',
-          flexWrap: 'wrap',
-          gap: '8px',
-        }}
-      >
-        <h2 style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+      <div className="timeline__header">
+        <h2 className="timeline__title">
           タイムライン
           {posts.length > 0 && (
-            <span style={{ fontSize: '0.8rem', marginLeft: '6px', color: 'var(--text-muted)' }}>
+            <span className="timeline__count">
               ({posts.length} 件表示{hasNextPage ? '・さらに読み込めます' : ''})
             </span>
           )}
         </h2>
 
         {/* ソート & フィルタ & 更新コントロール */}
-        <div className="timeline-controls-grid" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+        <div className="timeline-controls-grid timeline__controls">
           {/* フィルター開閉ボタン */}
           <button
             type="button"
@@ -143,7 +134,7 @@ export function Timeline({
             aria-pressed={pinPriority}
             title={pinPriority ? 'ピン固定優先: 有効 (クリックで無効化)' : 'ピン固定優先: 無効 (クリックで有効化)'}
           >
-            <Pin size={12} style={{ fill: pinPriority ? 'currentColor' : 'none' }} />
+            <Pin size={12} />
             <span className="hide-on-mobile">固定優先: {pinPriority ? 'ON' : 'OFF'}</span>
             <span className="show-on-mobile">固定</span>
           </button>
@@ -207,7 +198,7 @@ export function Timeline({
 
       {/* ローディング表示 */}
       {isLoading && posts.length === 0 ? (
-        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '48px 0', color: 'var(--text-muted)' }}>
+        <div className="timeline__loading">
           <Loader2 size={24} className="animate-spin" />
         </div>
       ) : isError && posts.length === 0 ? (
@@ -225,23 +216,15 @@ export function Timeline({
         </div>
       ) : posts.length === 0 ? (
         /* Empty State */
-        <div
-          className="glass"
-          style={{
-            borderRadius: 'var(--radius-lg)',
-            padding: '40px 20px',
-            textAlign: 'center',
-            color: 'var(--text-muted)',
-          }}
-        >
+        <div className="glass timeline__empty">
           {isFiltered ? (
             /* フィルターによる該当なし */
             <>
-              <Filter size={36} style={{ margin: '0 auto 12px', opacity: 0.5, color: 'var(--accent-primary)' }} />
-              <p style={{ fontSize: '0.95rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '6px' }}>
+              <Filter size={36} className="timeline__empty-icon timeline__empty-icon--filtered" />
+              <p className="timeline__empty-title timeline__empty-title--filtered">
                 条件に一致する投稿が見つかりませんでした
               </p>
-              <p style={{ fontSize: '0.8rem', marginBottom: '16px' }}>
+              <p className="timeline__empty-desc timeline__empty-desc--filtered">
                 {isKeywordFiltered
                   ? `「${filter.keyword.trim()}」をタイトルに含む投稿が、指定した条件の中にありません。`
                   : isDateFiltered && isTagFiltered
@@ -250,37 +233,20 @@ export function Timeline({
                   ? '指定した期間内に作成された投稿がありません。'
                   : '指定したタグが付いた投稿がありません。'}
               </p>
-              <div style={{ display: 'flex', justifyContent: 'center', gap: '8px' }}>
+              <div className="timeline__empty-actions">
                 <button
                   type="button"
+                  className="timeline__empty-btn timeline__empty-btn--primary"
                   onClick={() =>
                     setFilter(CLEARED_FILTER)
                   }
-                  style={{
-                    background: 'var(--accent-primary)',
-                    border: 'none',
-                    color: '#fff',
-                    borderRadius: 'var(--radius-sm)',
-                    padding: '6px 14px',
-                    fontSize: '0.8rem',
-                    fontWeight: 500,
-                    cursor: 'pointer',
-                  }}
                 >
                   全期間・全タグを表示
                 </button>
                 <button
                   type="button"
+                  className="timeline__empty-btn"
                   onClick={() => setFilter(DEFAULT_FILTER)}
-                  style={{
-                    background: 'var(--bg-tertiary)',
-                    border: '1px solid var(--border-color)',
-                    color: 'var(--text-secondary)',
-                    borderRadius: 'var(--radius-sm)',
-                    padding: '6px 14px',
-                    fontSize: '0.8rem',
-                    cursor: 'pointer',
-                  }}
                 >
                   直近30日に戻す
                 </button>
@@ -289,11 +255,11 @@ export function Timeline({
           ) : (
             /* 投稿データ自体が0件 */
             <>
-              <Inbox size={40} style={{ margin: '0 auto 12px', opacity: 0.5 }} />
-              <p style={{ fontSize: '0.95rem', fontWeight: 500, color: 'var(--text-secondary)', marginBottom: '4px' }}>
+              <Inbox size={40} className="timeline__empty-icon" />
+              <p className="timeline__empty-title">
                 まだ投稿がありません
               </p>
-              <p style={{ fontSize: '0.8rem' }}>
+              <p className="timeline__empty-desc">
                 上の入力欄から、思いついたことを0秒でメモしてみましょう。
               </p>
             </>
@@ -301,7 +267,7 @@ export function Timeline({
         </div>
       ) : (
         /* 投稿カード一覧（フラットタイムライン表示。条件切り替え中は直前の結果を薄く表示） */
-        <div style={{ opacity: isPlaceholderData ? 0.6 : 1, transition: 'opacity 0.15s ease' }}>
+        <div className={isPlaceholderData ? 'timeline__posts timeline__posts--placeholder' : 'timeline__posts'}>
           {posts.map((post) => (
             <PostCard
               key={post.id}
@@ -319,25 +285,12 @@ export function Timeline({
 
       {/* さらに読み込む（未読み込みの投稿がある場合のみ） */}
       {hasNextPage && posts.length > 0 && (
-        <div style={{ display: 'flex', justifyContent: 'center', padding: '8px 0 16px' }}>
+        <div className="timeline__load-more-wrap">
           <button
             type="button"
+            className="timeline__load-more-btn"
             onClick={() => fetchNextPage()}
             disabled={isFetchingNextPage}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              background: 'var(--bg-tertiary)',
-              border: '1px solid var(--border-color)',
-              color: 'var(--text-secondary)',
-              borderRadius: 'var(--radius-sm)',
-              padding: '8px 20px',
-              fontSize: '0.85rem',
-              fontWeight: 500,
-              cursor: isFetchingNextPage ? 'not-allowed' : 'pointer',
-              opacity: isFetchingNextPage ? 0.7 : 1,
-            }}
           >
             {isFetchingNextPage ? (
               <>

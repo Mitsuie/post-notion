@@ -204,19 +204,7 @@ export function InputBar({
   };
 
   return (
-    <div
-      className="glass"
-      style={{
-        borderRadius: 'var(--radius-lg)',
-        padding: '16px',
-        marginBottom: '24px',
-        position: 'relative',
-        zIndex: 10,
-        boxShadow: 'var(--shadow-md)',
-        transition: 'all 0.2s ease',
-        border: '1px solid var(--border-color)',
-      }}
-    >
+    <div className="glass input-bar">
       {/* テキスト入力エリア（タイトル用・改行禁止・ウィンドウ表示） */}
       <textarea
         ref={textareaRef}
@@ -227,12 +215,7 @@ export function InputBar({
         placeholder="いま考えていること、タイトル... (改行不可 / Cmd+Enter で即送信)"
         aria-label="タイトル"
         rows={2}
-        className="input-field input-title"
-        style={{
-          lineHeight: 1.5,
-          resize: 'none',
-          marginBottom: '8px',
-        }}
+        className="input-field input-title input-bar__title"
       />
 
       {/* 本文入力エリア（タイトル入力欄とタグ表示部分の間に新設） */}
@@ -244,48 +227,22 @@ export function InputBar({
         placeholder="本文・詳細メモ (任意、改行可、Markdown対応)..."
         aria-label="本文"
         rows={3}
-        className="input-field input-body"
-        style={{
-          lineHeight: 1.6,
-          resize: 'none',
-          marginTop: '0px',
-          marginBottom: selectedTags.length > 0 ? '12px' : '8px',
-        }}
+        className={`input-field input-body input-bar__body${
+          selectedTags.length > 0 ? ' input-bar__body--with-tags' : ''
+        }`}
       />
 
       {/* 選択されたタグのバッジ（タイトル入力欄・本文欄の下に配置） */}
       {selectedTags.length > 0 && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '12px' }}>
+        <div className="input-bar__tags">
           {selectedTags.map((tag) => (
-            <span
-              key={tag.id}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px',
-                padding: '3px 8px',
-                borderRadius: 'var(--radius-full)',
-                fontSize: '0.75rem',
-                fontWeight: 600,
-                background: 'var(--accent-light)',
-                color: 'var(--accent-primary)',
-                border: '1px solid var(--accent-border)',
-              }}
-            >
+            <span key={tag.id} className="input-bar__tag">
               #{tag.name}
               <button
                 type="button"
+                className="input-bar__tag-remove"
                 onClick={() => toggleTag(tag)}
                 aria-label={`タグ「${tag.name}」を外す`}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: 'inherit',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  padding: 0,
-                }}
               >
                 <X size={12} />
               </button>
@@ -295,17 +252,8 @@ export function InputBar({
       )}
 
       {/* フッター操作バー */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          paddingTop: '12px',
-          borderTop: '1px solid var(--border-color)',
-          position: 'relative',
-        }}
-      >
-        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+      <div className="input-bar__footer">
+        <div className="input-bar__actions">
           {/* タグ選択ボタン & ポップオーバー (タグDB設定時かつタグ存在時のみ表示) */}
           {isTagsConfigured && availableTags.length > 0 && (
             <TagPicker
@@ -325,7 +273,7 @@ export function InputBar({
             aria-pressed={isPinned}
             title={isPinned ? 'ピン固定を解除' : 'タイムライン最上部にピン固定'}
           >
-            <Pin size={14} style={{ fill: isPinned ? 'currentColor' : 'none' }} />
+            <Pin size={14} />
             <span className="hide-on-mobile">{isPinned ? 'ピン固定中' : 'ピン留め'}</span>
             <span className="show-on-mobile">固定</span>
           </button>
@@ -349,24 +297,9 @@ export function InputBar({
         {/* 送信ボタン（ユーザー指示により「投稿」文字を維持） */}
         <button
           type="button"
+          className="input-bar__submit"
           onClick={handleSend}
           disabled={isSubmitDisabled}
-          style={{
-            background: !isSubmitDisabled ? 'var(--accent-primary)' : 'var(--bg-tertiary)',
-            color: !isSubmitDisabled ? '#ffffff' : 'var(--text-muted)',
-            border: 'none',
-            borderRadius: 'var(--radius-md)',
-            padding: '8px 16px',
-            fontSize: '0.875rem',
-            fontWeight: 600,
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-            cursor: !isSubmitDisabled ? 'pointer' : 'not-allowed',
-            transition: 'all 0.15s ease',
-            boxShadow: !isSubmitDisabled ? '0 2px 8px rgba(79, 70, 229, 0.35)' : 'none',
-            flexShrink: 0,
-          }}
           title={
             isSubmitting
               ? '投稿中...'

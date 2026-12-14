@@ -74,7 +74,7 @@ export function PostActionsMenu({ items }: { items: PostActionsMenuItem[] }) {
   }, [isOpen]);
 
   return (
-    <div ref={containerRef} style={{ position: 'relative' }}>
+    <div ref={containerRef} className="post-actions-menu">
       <button
         ref={triggerRef}
         type="button"
@@ -92,19 +92,7 @@ export function PostActionsMenu({ items }: { items: PostActionsMenuItem[] }) {
         <div
           ref={menuRef}
           role="menu"
-          className="glass"
-          style={{
-            position: 'absolute',
-            right: 0,
-            bottom: 'calc(100% + 4px)',
-            zIndex: 20,
-            minWidth: '160px',
-            padding: '4px',
-            borderRadius: 'var(--radius-md)',
-            border: '1px solid var(--border-color)',
-            background: 'var(--bg-card-solid)',
-            boxShadow: 'var(--shadow-popover)',
-          }}
+          className="glass post-actions-menu__panel"
         >
           {items.map(({ label, icon: Icon, onSelect, danger }, index) => (
             <button
@@ -112,23 +100,14 @@ export function PostActionsMenu({ items }: { items: PostActionsMenuItem[] }) {
               type="button"
               role="menuitem"
               autoFocus={index === 0}
+              className={
+                danger
+                  ? 'post-actions-menu__item post-actions-menu__item--danger'
+                  : 'post-actions-menu__item'
+              }
               onClick={() => {
                 setIsOpen(false);
                 onSelect();
-              }}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                width: '100%',
-                padding: '8px 10px',
-                background: 'none',
-                border: 'none',
-                borderRadius: 'var(--radius-sm)',
-                color: danger ? 'var(--danger)' : 'var(--text-primary)',
-                fontSize: '0.8rem',
-                textAlign: 'left',
-                cursor: 'pointer',
               }}
             >
               <Icon size={14} aria-hidden="true" />

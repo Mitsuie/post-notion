@@ -32,55 +32,22 @@ export function ActiveFilterChips({
   if (!isFiltered) return null;
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        flexWrap: 'wrap',
-        gap: '6px',
-        marginBottom: '12px',
-        padding: '6px 10px',
-        background: 'var(--bg-card)',
-        borderRadius: 'var(--radius-md)',
-        border: '1px solid var(--border-color)',
-        fontSize: '0.75rem',
-      }}
-    >
-      <span style={{ color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '4px', marginRight: '2px' }}>
+    <div className="active-filter-chips">
+      <span className="active-filter-chips__label">
         <Filter size={11} />
         適用中:
       </span>
 
       {/* 作成日チップ */}
       {isDateFiltered && (
-        <span
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '4px',
-            padding: '2px 8px',
-            borderRadius: 'var(--radius-full)',
-            background: 'var(--accent-light)',
-            color: 'var(--accent-primary)',
-            fontWeight: 500,
-            border: '1px solid var(--accent-border)',
-          }}
-        >
+        <span className="active-filter-chips__chip">
           <Calendar size={11} />
           <span>作成日: {dateFilterLabel}</span>
           <button
             type="button"
+            className="active-filter-chips__chip-remove"
             onClick={onClearDateFilter}
             aria-label="作成日フィルターを解除"
-            style={{
-              background: 'none',
-              border: 'none',
-              color: 'inherit',
-              cursor: 'pointer',
-              padding: 0,
-              display: 'flex',
-              alignItems: 'center',
-            }}
             title="作成日フィルターを解除（全期間表示）"
           >
             <X size={11} />
@@ -90,34 +57,14 @@ export function ActiveFilterChips({
 
       {/* キーワードチップ */}
       {keyword && (
-        <span
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '4px',
-            padding: '2px 8px',
-            borderRadius: 'var(--radius-full)',
-            background: 'var(--accent-light)',
-            color: 'var(--accent-primary)',
-            fontWeight: 500,
-            border: '1px solid var(--accent-border)',
-          }}
-        >
+        <span className="active-filter-chips__chip">
           <Search size={11} />
           <span>キーワード: {keyword}</span>
           <button
             type="button"
+            className="active-filter-chips__chip-remove"
             onClick={onClearKeyword}
             aria-label="キーワードの絞り込みを解除"
-            style={{
-              background: 'none',
-              border: 'none',
-              color: 'inherit',
-              cursor: 'pointer',
-              padding: 0,
-              display: 'flex',
-              alignItems: 'center',
-            }}
             title="キーワードの絞り込みを解除"
           >
             <X size={11} />
@@ -129,35 +76,14 @@ export function ActiveFilterChips({
       {selectedTagIds.map((tagId) => {
         const tagName = tagMap.get(tagId) || 'タグ';
         return (
-          <span
-            key={tagId}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '4px',
-              padding: '2px 8px',
-              borderRadius: 'var(--radius-full)',
-              background: 'var(--accent-light)',
-              color: 'var(--accent-primary)',
-              fontWeight: 500,
-              border: '1px solid var(--accent-border)',
-            }}
-          >
+          <span key={tagId} className="active-filter-chips__chip">
             <TagIcon size={11} />
             <span>{tagName}</span>
             <button
               type="button"
+              className="active-filter-chips__chip-remove"
               onClick={() => onToggleTag(tagId)}
               aria-label={`タグ「${tagName}」の絞り込みを解除`}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: 'inherit',
-                cursor: 'pointer',
-                padding: 0,
-                display: 'flex',
-                alignItems: 'center',
-              }}
               title={`「${tagName}」の絞り込みを解除`}
             >
               <X size={11} />
@@ -167,7 +93,7 @@ export function ActiveFilterChips({
       })}
 
       {/* クイック操作ボタン */}
-      <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '8px' }}>
+      <div className="active-filter-chips__actions">
         {showResetDefault && (
           <button
             type="button"
@@ -182,9 +108,8 @@ export function ActiveFilterChips({
 
         <button
           type="button"
-          className="text-btn-muted"
+          className="text-btn-muted active-filter-chips__clear-all"
           onClick={onClearAll}
-          style={{ textDecoration: 'underline' }}
           title="すべてのフィルターを解除して全投稿を表示"
         >
           すべて解除

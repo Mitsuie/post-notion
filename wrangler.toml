@@ -1,8 +1,17 @@
 name = "post-notion"
+main = "worker/index.ts"
 # compatibility_date は、wrangler 同梱の workerd が対応する上限日付以下にする
 # （上限より新しい日付はローカルで切り下げられ、本番と挙動がずれるため）。
 # 2026-10-12 は wrangler 4.151.1（workerd 1.20261012.1）の上限。日付を上げる場合は上限を確認し、Preview で動作を確かめる
 # 確認: node -e "console.log(require('workerd').compatibilityDate)"
 compatibility_date = "2026-10-12"
 compatibility_flags = ["nodejs_compat"]
-pages_build_output_dir = "dist"
+upload_source_maps = true
+
+[assets]
+directory = "./dist"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+[observability]
+enabled = true

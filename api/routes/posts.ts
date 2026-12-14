@@ -326,7 +326,7 @@ postsRouter.patch('/:id', async (c) => {
 
     // アーカイブ（Notion のゴミ箱へ移動。30日間は Notion 上で復元できる）
     if (isArchive) {
-      await notion.pages.update({ page_id: id, archived: true });
+      await notion.pages.update({ page_id: id, in_trash: true });
       return c.json({ success: true, id, archived: true });
     }
     const { pinnedKey, titleKey } = await getPostsSchema(notion, env.NOTION_POSTS_DATABASE_ID);

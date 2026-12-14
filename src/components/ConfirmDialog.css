@@ -1,0 +1,105 @@
+/* 汎用確認ダイアログ スタイル定義 */
+
+.confirm-dialog {
+  width: calc(100% - 32px);
+  max-width: 400px;
+  margin: auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+  overflow: visible;
+  animation: confirmDialogFadeIn 0.18s ease;
+}
+
+.confirm-dialog::backdrop {
+  background-color: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+@keyframes confirmDialogFadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.confirm-dialog__card {
+  width: 100%;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-hover);
+  padding: 22px 20px 18px;
+  box-shadow: var(--shadow-popover);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+.confirm-dialog__title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.4;
+  margin: 0 0 8px;
+  color: var(--text-primary);
+}
+
+.confirm-dialog__desc {
+  font-size: 0.875rem;
+  line-height: 1.6;
+  margin: 0 0 20px;
+  color: var(--text-muted);
+}
+
+.confirm-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.confirm-dialog__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 8px 16px;
+  border-radius: var(--radius-md);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+}
+
+.confirm-dialog__btn--cancel {
+  background-color: transparent;
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
+}
+
+.confirm-dialog__btn--cancel:hover {
+  background-color: var(--bg-tertiary);
+  border-color: var(--border-hover);
+  color: var(--text-primary);
+}
+
+.confirm-dialog__btn--confirm {
+  background-color: var(--accent-primary);
+  color: var(--accent-text, #ffffff);
+  border: 1px solid transparent;
+}
+
+.confirm-dialog__btn--confirm:hover {
+  background-color: var(--accent-hover);
+}
+
+.confirm-dialog__btn--danger {
+  background-color: var(--danger);
+  color: #ffffff;
+}
+
+.confirm-dialog__btn--danger:hover {
+  background-color: var(--danger);
+  opacity: 0.9;
+}

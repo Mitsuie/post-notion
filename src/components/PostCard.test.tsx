@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { Post, Tag } from '../types';
@@ -59,8 +59,34 @@ function renderPostCard(
   };
 }
 
+let originalShowModal: PropertyDescriptor | undefined;
+let originalClose: PropertyDescriptor | undefined;
+
+beforeEach(() => {
+  originalShowModal = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'showModal');
+  originalClose = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'close');
+
+  HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
+    this.setAttribute('open', '');
+  });
+  HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) {
+    this.removeAttribute('open');
+    this.dispatchEvent(new Event('close'));
+  });
+});
+
 afterEach(() => {
   cleanup();
+  if (originalShowModal) {
+    Object.defineProperty(HTMLDialogElement.prototype, 'showModal', originalShowModal);
+  } else {
+    Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
+  }
+  if (originalClose) {
+    Object.defineProperty(HTMLDialogElement.prototype, 'close', originalClose);
+  } else {
+    Reflect.deleteProperty(HTMLDialogElement.prototype, 'close');
+  }
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -199,5 +225,46 @@ describe('PostCard タグバッジによる絞り込みトグル', () => {
     expect(screen.queryByRole('button', { name: '#仕事' })).toBeNull();
     const tagSpan = screen.getByText('#仕事');
     expect(tagSpan.tagName).toBe('SPAN');
+  });
+});
+
+describe('PostCard 削除確認ダイアログ（ConfirmDialog）', () => {
+  it('「…」メニューから「削除」を選ぶと window.confirm を呼ばず ConfirmDialog が開き、キャンセル時は onArchive が呼ばれない', () => {
+    const confirmMock = vi.fn(() => true);
+    vi.stubGlobal('confirm', confirmMock);
+
+    const onArchive = vi.fn();
+    const post = makePost('post-delete-cancel');
+    renderPostCard(post, vi.fn(), onArchive);
+
+    fireEvent.click(screen.getByRole('button', { name: 'その他の操作' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: '削除' }));
+
+    expect(confirmMock).not.toHaveBeenCalled();
+    expect(screen.getByRole('heading', { name: '投稿を削除しますか？' })).toBeTruthy();
+    expect(screen.getByText('Notion のゴミ箱に移動し、30 日間は復元できます。')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'キャンセル' }));
+    expect(onArchive).not.toHaveBeenCalled();
+    expect(screen.queryByRole('heading', { name: '投稿を削除しますか？' })).toBeNull();
+  });
+
+  it('削除確認ダイアログで「削除する」を選択したときのみ onArchive(post.id) が呼ばれる', () => {
+    const confirmMock = vi.fn(() => false);
+    vi.stubGlobal('confirm', confirmMock);
+
+    const onArchive = vi.fn();
+    const post = makePost('post-delete-confirm');
+    renderPostCard(post, vi.fn(), onArchive);
+
+    fireEvent.click(screen.getByRole('button', { name: 'その他の操作' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: '削除' }));
+
+    expect(confirmMock).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: '削除する' }));
+
+    expect(onArchive).toHaveBeenCalledTimes(1);
+    expect(onArchive).toHaveBeenCalledWith('post-delete-confirm');
+    expect(screen.queryByRole('heading', { name: '投稿を削除しますか？' })).toBeNull();
   });
 });

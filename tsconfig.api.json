@@ -22,6 +22,6 @@
 
     "types": ["@cloudflare/workers-types"]
   },
-  "include": ["api", "functions", "shared"],
-  "exclude": ["api/**/*.test.ts"]
+  "include": ["api", "worker", "shared"],
+  "exclude": ["api/**/*.test.ts", "worker/**/*.test.ts"]
 }

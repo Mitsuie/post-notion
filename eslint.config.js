@@ -4,7 +4,7 @@ import tseslint from 'typescript-eslint';
 import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 
-const tsFiles = ['{src,api,functions,server,scripts,shared}/**/*.{ts,tsx}', 'vite.config.ts'];
+const tsFiles = ['{src,api,worker,server,scripts,shared}/**/*.{ts,tsx}', 'vite.config.ts'];
 
 export default defineConfig([
   globalIgnores(['dist', 'node_modules', '.wrangler', 'public']),
@@ -38,7 +38,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['{api,functions}/**/*.ts'],
+    files: ['{api,worker}/**/*.ts'],
     languageOptions: {
       globals: globals.serviceworker,
     },

@@ -6,6 +6,7 @@ import type { Post, Tag } from '../types';
 import { usePostBlocks } from '../hooks/usePostBlocks';
 import { PostComments } from './PostComments';
 import { PostActionsMenu, type PostActionsMenuItem } from './PostActionsMenu';
+import { ConfirmDialog } from './ConfirmDialog';
 import { formatDate, formatFullDate } from '../utils/date';
 
 interface PostCardProps {
@@ -30,6 +31,7 @@ export function PostCard({
   const [showDetails, setShowDetails] = useState(false);
   const [showComments, setShowComments] = useState(false);
   const [showReplyForm, setShowReplyForm] = useState(false);
+  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const isOptimistic = Boolean(post.isOptimistic);
   // コメント件数は ['posts'] キャッシュの値を直接表示する（コメント取得・投稿時に postsCache 経由で更新される）
   const commentsCount = post.commentsCount ?? 0;
@@ -71,11 +73,7 @@ export function PostCard({
       label: '削除',
       icon: Trash2,
       danger: true,
-      onSelect: () => {
-        if (window.confirm('この投稿を削除しますか？（Notion のゴミ箱に移動し、30 日間は復元できます）')) {
-          onArchive(post.id);
-        }
-      },
+      onSelect: () => setIsDeleteConfirmOpen(true),
     });
   }
 
@@ -326,6 +324,20 @@ export function PostCard({
         showReplyForm={showReplyForm}
         onOpenReplyForm={() => setShowReplyForm(true)}
         onCloseReplyForm={() => setShowReplyForm(false)}
+      />
+
+      <ConfirmDialog
+        isOpen={isDeleteConfirmOpen}
+        title="投稿を削除しますか？"
+        description="Notion のゴミ箱に移動し、30 日間は復元できます。"
+        confirmLabel="削除する"
+        cancelLabel="キャンセル"
+        danger
+        onCancel={() => setIsDeleteConfirmOpen(false)}
+        onConfirm={() => {
+          setIsDeleteConfirmOpen(false);
+          onArchive?.(post.id);
+        }}
       />
     </article>
   );

@@ -126,3 +126,25 @@ describe('PostCard 楽観的送信中（isOptimistic）の操作抑止', () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/posts/post-1/blocks', expect.anything()));
   });
 });
+
+describe('PostCard モバイル表示のカード下部ボタン表記', () => {
+  it('返信一覧ボタンのモバイル表記が「スレッド」で、返信作成ボタンの「返信」と重複しない', () => {
+    const post = makePost('post-mobile-labels', { commentsCount: 2 });
+    renderPostCard(post);
+
+    const commentsBtn = screen.getByRole('button', { name: /返信一覧/ });
+    const replyBtn = screen.getByTitle('この投稿に返信を作成');
+
+    const commentsDesktopLabel = commentsBtn.querySelector('.hide-on-mobile')?.textContent;
+    const commentsMobileLabel = commentsBtn.querySelector('.show-on-mobile')?.textContent;
+    const replyDesktopLabel = replyBtn.querySelector('.hide-on-mobile')?.textContent;
+    const replyMobileLabel = replyBtn.querySelector('.show-on-mobile')?.textContent;
+
+    expect(commentsDesktopLabel).toBe('返信一覧');
+    expect(commentsMobileLabel).toBe('スレッド');
+    expect(commentsBtn.textContent).toContain('(2)');
+    expect(replyDesktopLabel).toBe('返信');
+    expect(replyMobileLabel).toBe('返信');
+    expect(commentsMobileLabel).not.toBe(replyMobileLabel);
+  });
+});

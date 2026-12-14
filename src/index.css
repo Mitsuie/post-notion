@@ -430,6 +430,29 @@ body {
     justify-content: center !important;
     padding: 6px 4px !important;
   }
+
+  /* 投稿カードのピン留め・下部アクションボタンの最小タップ領域と折り返し調整 */
+  .post-card .post-card__pin {
+    min-height: 34px;
+    padding: 6px 10px;
+  }
+  .post-card .post-card__details-toggle,
+  .post-card .card-action-btn {
+    min-height: 34px;
+    min-width: 34px;
+    justify-content: center;
+    padding: 6px 6px;
+    white-space: nowrap;
+  }
+  .post-card .post-card__footer {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .post-card .post-card__footer-end {
+    flex-wrap: wrap;
+    gap: 2px;
+    margin-left: auto;
+  }
 }
 
 /* ==========================================================================

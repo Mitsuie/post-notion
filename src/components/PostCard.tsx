@@ -270,7 +270,7 @@ export function PostCard({
           >
             <MessageCircle size={13} />
             <span className="hide-on-mobile">返信一覧</span>
-            <span className="show-on-mobile">返信</span>
+            <span className="show-on-mobile">スレッド</span>
             {commentsCount > 0 && <span>({commentsCount})</span>}
           </button>
 

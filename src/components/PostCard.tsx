@@ -309,7 +309,6 @@ export function PostCard({
         postId={post.id}
         isOptimistic={isOptimistic}
         showComments={showComments}
-        onCloseComments={handleCloseComments}
         showReplyForm={showReplyForm}
         onOpenReplyForm={() => setShowReplyForm(true)}
         onCloseReplyForm={() => setShowReplyForm(false)}

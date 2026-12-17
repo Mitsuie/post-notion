@@ -39,7 +39,6 @@ function renderPostComments(
     postId: string;
     showComments: boolean;
     showReplyForm: boolean;
-    onCloseComments: () => void;
     onOpenReplyForm: () => void;
     onCloseReplyForm: () => void;
   }> = {}
@@ -55,7 +54,6 @@ function renderPostComments(
     postId: 'post-1',
     showComments: false,
     showReplyForm: true,
-    onCloseComments: vi.fn(),
     onOpenReplyForm: vi.fn(),
     onCloseReplyForm: vi.fn(),
     ...overrides,
@@ -312,7 +310,7 @@ describe('PostComments スレッド表示と返信送信の結合フロー', () 
     expect(onCloseReplyForm).not.toHaveBeenCalled();
   });
 
-  it('コメント 0 件かつ返信フォーム非表示のときは「+ 返信を追加」を案内する空状態文言が表示される', async () => {
+  it('コメント 0 件かつ返信フォーム非表示のときは簡潔な空状態文言のみが表示され、スレッドを閉じるボタンは表示されない', async () => {
     renderPostComments({
       postId: 'post-empty-closed-form',
       showComments: true,
@@ -320,13 +318,12 @@ describe('PostComments スレッド表示と返信送信の結合フロー', () 
     });
 
     await waitFor(() => {
-      expect(
-        screen.getByText('まだコメントはありません。「+ 返信を追加」から返信や考察を追記できます。')
-      ).toBeTruthy();
+      expect(screen.getByText('まだコメントはありません。')).toBeTruthy();
     });
+    expect(screen.queryByRole('button', { name: 'スレッドを閉じる' })).toBeNull();
   });
 
-  it('コメント 0 件かつ返信フォーム表示中のときは上のフォームを案内する空状態文言が表示される', async () => {
+  it('コメント 0 件かつ返信フォーム表示中のときも簡潔な空状態文言のみが表示され、スレッドを閉じるボタンは表示されない', async () => {
     renderPostComments({
       postId: 'post-empty-open-form',
       showComments: true,
@@ -334,9 +331,8 @@ describe('PostComments スレッド表示と返信送信の結合フロー', () 
     });
 
     await waitFor(() => {
-      expect(
-        screen.getByText('まだコメントはありません。上のフォームから返信や考察を追記できます。')
-      ).toBeTruthy();
+      expect(screen.getByText('まだコメントはありません。')).toBeTruthy();
     });
+    expect(screen.queryByRole('button', { name: 'スレッドを閉じる' })).toBeNull();
   });
 });

@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import type { FormEvent } from 'react';
 import { MarkdownView } from './MarkdownView';
 import { MessageCircle, Send, X, User, Loader2, AlertCircle, RefreshCw } from 'lucide-react';
@@ -30,6 +30,7 @@ export function PostComments({
 }: PostCommentsProps) {
   const [replyText, setReplyText] = useState('');
   const replyTextareaRef = useRef<HTMLTextAreaElement>(null);
+  const replyFormRef = useRef<HTMLFormElement>(null);
   const toast = useToast();
 
   // コメント展開または返信フォーム表示時のみオンデマンドでコメント一覧を取得
@@ -73,6 +74,28 @@ export function PostComments({
   // 返信欄の自動高さ調整
   useAutoResizeTextarea(replyTextareaRef, replyText, 220, showReplyForm);
 
+  // 返信フォーム展開時にフォーム全体（入力欄・送信ボタン）が画面内に収まるよう自動スクロール
+  useEffect(() => {
+    if (!showReplyForm) return;
+    const formEl = replyFormRef.current;
+    if (!formEl || typeof formEl.scrollIntoView !== 'function') return;
+
+    const prefersReducedMotion =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const frameId = window.requestAnimationFrame(() => {
+      formEl.scrollIntoView({
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+        block: 'nearest',
+      });
+    });
+
+    return () => {
+      window.cancelAnimationFrame(frameId);
+    };
+  }, [showReplyForm]);
+
   // コメント入力欄キーボード操作 (Markdown自動継続、Tabインデント、Cmd/Ctrl + Enter で即時送信)
   const { handleKeyDown: handleReplyKeyDown } = useMarkdownShortcuts({
     textareaRef: replyTextareaRef,
@@ -88,7 +111,7 @@ export function PostComments({
     <>
       {/* インライン返信・コメントフォーム */}
       {showReplyForm && (
-        <form onSubmit={handleReplySubmit} className="post-comments__form">
+        <form ref={replyFormRef} onSubmit={handleReplySubmit} className="post-comments__form">
           <div className="post-comments__form-header">
             <span>返信・コメントを作成 (改行可 / Cmd+Enter で即送信)</span>
             <button

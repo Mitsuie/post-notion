@@ -336,3 +336,77 @@ describe('PostComments スレッド表示と返信送信の結合フロー', () 
     expect(screen.queryByRole('button', { name: 'スレッドを閉じる' })).toBeNull();
   });
 });
+
+describe('PostComments 返信フォーム展開時の自動スクロール', () => {
+  it('showReplyForm が false から true になった際にフォーム全体へ scrollIntoView が呼ばれる', async () => {
+    const scrollIntoViewSpy = vi
+      .spyOn(Element.prototype, 'scrollIntoView')
+      .mockImplementation(() => {});
+
+    const { container, rerenderWithProps } = renderPostComments({
+      showComments: true,
+      showReplyForm: false,
+    });
+
+    expect(scrollIntoViewSpy).not.toHaveBeenCalled();
+
+    rerenderWithProps({ showReplyForm: true });
+
+    await waitFor(() => {
+      expect(scrollIntoViewSpy).toHaveBeenCalledTimes(1);
+    });
+
+    const form = container.querySelector('form.post-comments__form');
+    expect(form).not.toBeNull();
+    const scrolledEl = scrollIntoViewSpy.mock.contexts[0] as Element;
+    expect(scrolledEl.tagName).toBe('FORM');
+    expect(scrolledEl.classList.contains('post-comments__form')).toBe(true);
+    expect(scrollIntoViewSpy).toHaveBeenCalledWith({
+      behavior: 'smooth',
+      block: 'nearest',
+    });
+  });
+
+  it('prefers-reduced-motion: reduce が有効な場合は behavior: auto で scrollIntoView が呼ばれる', async () => {
+    const scrollIntoViewSpy = vi
+      .spyOn(Element.prototype, 'scrollIntoView')
+      .mockImplementation(() => {});
+
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({
+        matches: query === '(prefers-reduced-motion: reduce)',
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      }))
+    );
+
+    const { container, rerenderWithProps } = renderPostComments({
+      showComments: true,
+      showReplyForm: false,
+    });
+
+    expect(scrollIntoViewSpy).not.toHaveBeenCalled();
+
+    rerenderWithProps({ showReplyForm: true });
+
+    await waitFor(() => {
+      expect(scrollIntoViewSpy).toHaveBeenCalledTimes(1);
+    });
+
+    const form = container.querySelector('form.post-comments__form');
+    expect(form).not.toBeNull();
+    const scrolledEl = scrollIntoViewSpy.mock.contexts[0] as Element;
+    expect(scrolledEl.tagName).toBe('FORM');
+    expect(scrolledEl.classList.contains('post-comments__form')).toBe(true);
+    expect(scrollIntoViewSpy).toHaveBeenCalledWith({
+      behavior: 'auto',
+      block: 'nearest',
+    });
+  });
+});

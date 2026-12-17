@@ -75,24 +75,51 @@ export function PostComments({
   useAutoResizeTextarea(replyTextareaRef, replyText, 220, showReplyForm);
 
   // 返信フォーム展開時にフォーム全体（入力欄・送信ボタン）が画面内に収まるよう自動スクロール
+  // （body の overflow-x: hidden による iOS WebKit の scrollIntoView 誤動作を避けるため window.scrollTo を使用）
   useEffect(() => {
     if (!showReplyForm) return;
     const formEl = replyFormRef.current;
-    if (!formEl || typeof formEl.scrollIntoView !== 'function') return;
+    if (!formEl || typeof window.scrollTo !== 'function') return;
 
-    const prefersReducedMotion =
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const TOP_MARGIN = 16;
+    const BOTTOM_MARGIN = 24;
+    let outerFrameId = 0;
+    let innerFrameId = 0;
 
-    const frameId = window.requestAnimationFrame(() => {
-      formEl.scrollIntoView({
-        behavior: prefersReducedMotion ? 'auto' : 'smooth',
-        block: 'nearest',
+    outerFrameId = window.requestAnimationFrame(() => {
+      innerFrameId = window.requestAnimationFrame(() => {
+        const rect = formEl.getBoundingClientRect();
+        if (rect.height === 0) return;
+
+        const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
+        const currentScrollY = window.scrollY || document.documentElement.scrollTop;
+        let deltaY = 0;
+
+        if (rect.bottom > viewportHeight - BOTTOM_MARGIN) {
+          const maxDownDelta = Math.max(0, rect.top - TOP_MARGIN);
+          deltaY = Math.min(rect.bottom - (viewportHeight - BOTTOM_MARGIN), maxDownDelta);
+        } else if (rect.top < TOP_MARGIN) {
+          deltaY = rect.top - TOP_MARGIN;
+        }
+
+        if (deltaY === 0) return;
+
+        const prefersReducedMotion =
+          typeof window.matchMedia === 'function' &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        window.scrollTo({
+          top: Math.max(0, currentScrollY + deltaY),
+          behavior: prefersReducedMotion ? 'auto' : 'smooth',
+        });
       });
     });
 
     return () => {
-      window.cancelAnimationFrame(frameId);
+      window.cancelAnimationFrame(outerFrameId);
+      if (innerFrameId) {
+        window.cancelAnimationFrame(innerFrameId);
+      }
     };
   }, [showReplyForm]);
 

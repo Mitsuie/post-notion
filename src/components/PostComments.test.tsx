@@ -338,44 +338,24 @@ describe('PostComments スレッド表示と返信送信の結合フロー', () 
 });
 
 describe('PostComments 返信フォーム展開時の自動スクロール', () => {
-  it('showReplyForm が false から true になった際にフォーム全体へ scrollIntoView が呼ばれる', async () => {
-    const scrollIntoViewSpy = vi
-      .spyOn(Element.prototype, 'scrollIntoView')
-      .mockImplementation(() => {});
+  function setupAutoScrollMocks(options: {
+    rect: { top: number; bottom: number; height: number };
+    viewportHeight?: number;
+    scrollY?: number;
+    reducedMotion?: boolean;
+  }) {
+    const viewportHeight = options.viewportHeight ?? 800;
+    const scrollY = options.scrollY ?? 0;
+    const reducedMotion = options.reducedMotion ?? false;
 
-    const { container, rerenderWithProps } = renderPostComments({
-      showComments: true,
-      showReplyForm: false,
-    });
-
-    expect(scrollIntoViewSpy).not.toHaveBeenCalled();
-
-    rerenderWithProps({ showReplyForm: true });
-
-    await waitFor(() => {
-      expect(scrollIntoViewSpy).toHaveBeenCalledTimes(1);
-    });
-
-    const form = container.querySelector('form.post-comments__form');
-    expect(form).not.toBeNull();
-    const scrolledEl = scrollIntoViewSpy.mock.contexts[0] as Element;
-    expect(scrolledEl.tagName).toBe('FORM');
-    expect(scrolledEl.classList.contains('post-comments__form')).toBe(true);
-    expect(scrollIntoViewSpy).toHaveBeenCalledWith({
-      behavior: 'smooth',
-      block: 'nearest',
-    });
-  });
-
-  it('prefers-reduced-motion: reduce が有効な場合は behavior: auto で scrollIntoView が呼ばれる', async () => {
-    const scrollIntoViewSpy = vi
-      .spyOn(Element.prototype, 'scrollIntoView')
-      .mockImplementation(() => {});
-
+    const scrollToSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    vi.stubGlobal('innerHeight', viewportHeight);
+    vi.stubGlobal('visualViewport', { height: viewportHeight });
+    vi.stubGlobal('scrollY', scrollY);
     vi.stubGlobal(
       'matchMedia',
       vi.fn((query: string) => ({
-        matches: query === '(prefers-reduced-motion: reduce)',
+        matches: reducedMotion && query === '(prefers-reduced-motion: reduce)',
         media: query,
         onchange: null,
         addListener: vi.fn(),
@@ -386,27 +366,103 @@ describe('PostComments 返信フォーム展開時の自動スクロール', () 
       }))
     );
 
-    const { container, rerenderWithProps } = renderPostComments({
+    const rectSpy = vi
+      .spyOn(Element.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: Element) {
+        const isReplyForm =
+          this.tagName === 'FORM' && this.classList.contains('post-comments__form');
+        const top = isReplyForm ? options.rect.top : 0;
+        const bottom = isReplyForm ? options.rect.bottom : 0;
+        const height = isReplyForm ? options.rect.height : 0;
+        return {
+          x: 0,
+          y: top,
+          top,
+          bottom,
+          left: 0,
+          right: isReplyForm ? 360 : 0,
+          width: isReplyForm ? 360 : 0,
+          height,
+          toJSON: () => ({}),
+        } as DOMRect;
+      });
+
+    return { scrollToSpy, rectSpy };
+  }
+
+  it('フォーム下端がビューポート下端からはみ出している場合、window.scrollTo で下端＋24px余白が収まる位置へ behavior: smooth でスクロールする', async () => {
+    const { scrollToSpy } = setupAutoScrollMocks({
+      rect: { top: 680, bottom: 880, height: 200 },
+      viewportHeight: 800,
+      scrollY: 100,
+      reducedMotion: false,
+    });
+
+    const { rerenderWithProps } = renderPostComments({
       showComments: true,
       showReplyForm: false,
     });
 
-    expect(scrollIntoViewSpy).not.toHaveBeenCalled();
+    expect(scrollToSpy).not.toHaveBeenCalled();
 
     rerenderWithProps({ showReplyForm: true });
 
     await waitFor(() => {
-      expect(scrollIntoViewSpy).toHaveBeenCalledTimes(1);
+      expect(scrollToSpy).toHaveBeenCalledTimes(1);
     });
 
-    const form = container.querySelector('form.post-comments__form');
-    expect(form).not.toBeNull();
-    const scrolledEl = scrollIntoViewSpy.mock.contexts[0] as Element;
-    expect(scrolledEl.tagName).toBe('FORM');
-    expect(scrolledEl.classList.contains('post-comments__form')).toBe(true);
-    expect(scrollIntoViewSpy).toHaveBeenCalledWith({
+    // deltaY = 880 - (800 - 24) = 104, top = 100 + 104 = 204
+    expect(scrollToSpy).toHaveBeenCalledWith({
+      top: 204,
+      behavior: 'smooth',
+    });
+  });
+
+  it('フォーム全体がすでにビューポート内に収まっている場合は window.scrollTo が呼ばれない', async () => {
+    const { scrollToSpy, rectSpy } = setupAutoScrollMocks({
+      rect: { top: 200, bottom: 400, height: 200 },
+      viewportHeight: 800,
+      scrollY: 0,
+    });
+
+    const { rerenderWithProps } = renderPostComments({
+      showComments: true,
+      showReplyForm: false,
+    });
+
+    rerenderWithProps({ showReplyForm: true });
+
+    await waitFor(() => {
+      expect(rectSpy).toHaveBeenCalled();
+    });
+
+    expect(scrollToSpy).not.toHaveBeenCalled();
+  });
+
+  it('prefers-reduced-motion: reduce が有効な場合は behavior: auto で window.scrollTo が呼ばれる', async () => {
+    const { scrollToSpy } = setupAutoScrollMocks({
+      rect: { top: 680, bottom: 880, height: 200 },
+      viewportHeight: 800,
+      scrollY: 0,
+      reducedMotion: true,
+    });
+
+    const { rerenderWithProps } = renderPostComments({
+      showComments: true,
+      showReplyForm: false,
+    });
+
+    expect(scrollToSpy).not.toHaveBeenCalled();
+
+    rerenderWithProps({ showReplyForm: true });
+
+    await waitFor(() => {
+      expect(scrollToSpy).toHaveBeenCalledTimes(1);
+    });
+
+    expect(scrollToSpy).toHaveBeenCalledWith({
+      top: 104,
       behavior: 'auto',
-      block: 'nearest',
     });
   });
 });

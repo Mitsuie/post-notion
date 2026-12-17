@@ -104,18 +104,16 @@ describe('PostCard 楽観的送信中（isOptimistic）の操作抑止', () => {
 
     const pinBtn = screen.getByRole('button', { name: /固定/ }) as HTMLButtonElement;
     const detailsBtn = screen.getByRole('button', { name: /本文を表示/ }) as HTMLButtonElement;
-    const commentsBtn = screen.getByRole('button', { name: /返信一覧/ }) as HTMLButtonElement;
-    const replyBtn = screen.getByTitle('この投稿に返信を作成') as HTMLButtonElement;
+    const commentsBtn = screen.getByRole('button', { name: /スレッド/ }) as HTMLButtonElement;
 
+    expect(screen.queryByTitle('この投稿に返信を作成')).toBeNull();
     expect(pinBtn.disabled).toBe(true);
     expect(detailsBtn.disabled).toBe(true);
     expect(commentsBtn.disabled).toBe(true);
-    expect(replyBtn.disabled).toBe(true);
 
     fireEvent.click(pinBtn);
     fireEvent.click(detailsBtn);
     fireEvent.click(commentsBtn);
-    fireEvent.click(replyBtn);
 
     expect(onTogglePin).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
@@ -144,13 +142,12 @@ describe('PostCard 楽観的送信中（isOptimistic）の操作抑止', () => {
 
     const pinBtn = screen.getByRole('button', { name: /固定/ }) as HTMLButtonElement;
     const detailsBtn = screen.getByRole('button', { name: /本文を表示/ }) as HTMLButtonElement;
-    const commentsBtn = screen.getByRole('button', { name: /返信一覧/ }) as HTMLButtonElement;
-    const replyBtn = screen.getByTitle('この投稿に返信を作成') as HTMLButtonElement;
+    const commentsBtn = screen.getByRole('button', { name: /スレッド/ }) as HTMLButtonElement;
 
+    expect(screen.queryByTitle('この投稿に返信を作成')).toBeNull();
     expect(pinBtn.disabled).toBe(false);
     expect(detailsBtn.disabled).toBe(false);
     expect(commentsBtn.disabled).toBe(false);
-    expect(replyBtn.disabled).toBe(false);
 
     fireEvent.click(pinBtn);
     expect(onTogglePin).toHaveBeenCalledWith('post-1', true);
@@ -161,24 +158,84 @@ describe('PostCard 楽観的送信中（isOptimistic）の操作抑止', () => {
 });
 
 describe('PostCard モバイル表示のカード下部ボタン表記', () => {
-  it('返信一覧ボタンのモバイル表記が「スレッド」で、返信作成ボタンの「返信」と重複しない', () => {
+  it('スレッドボタンの表記が PC・モバイル共通で「スレッド」に統一され、独立した返信ボタンが存在しない', () => {
     const post = makePost('post-mobile-labels', { commentsCount: 2 });
     renderPostCard(post);
 
-    const commentsBtn = screen.getByRole('button', { name: /返信一覧/ });
-    const replyBtn = screen.getByTitle('この投稿に返信を作成');
+    const commentsBtn = screen.getByRole('button', { name: /スレッド/ });
 
-    const commentsDesktopLabel = commentsBtn.querySelector('.hide-on-mobile')?.textContent;
-    const commentsMobileLabel = commentsBtn.querySelector('.show-on-mobile')?.textContent;
-    const replyDesktopLabel = replyBtn.querySelector('.hide-on-mobile')?.textContent;
-    const replyMobileLabel = replyBtn.querySelector('.show-on-mobile')?.textContent;
-
-    expect(commentsDesktopLabel).toBe('返信一覧');
-    expect(commentsMobileLabel).toBe('スレッド');
+    expect(commentsBtn.querySelector('.hide-on-mobile')).toBeNull();
+    expect(commentsBtn.querySelector('.show-on-mobile')).toBeNull();
+    expect(commentsBtn.textContent).toContain('スレッド');
     expect(commentsBtn.textContent).toContain('(2)');
-    expect(replyDesktopLabel).toBe('返信');
-    expect(replyMobileLabel).toBe('返信');
-    expect(commentsMobileLabel).not.toBe(replyMobileLabel);
+    expect(screen.queryByTitle('この投稿に返信を作成')).toBeNull();
+  });
+});
+
+describe('PostCard 日報連携マークの配置とスレッド開閉連動', () => {
+  it('dailyReport を持つ投稿では .post-card__daily-report が .post-card__meta 内に描画され、フッター内には存在しない', () => {
+    const post = makePost('post-daily-report', {
+      dailyReport: { id: 'dr-1' },
+    });
+    const { container } = renderPostCard(post);
+
+    const meta = container.querySelector('.post-card__meta');
+    const footer = container.querySelector('.post-card__footer');
+    expect(meta?.querySelector('.post-card__daily-report')).not.toBeNull();
+    expect(footer?.querySelector('.post-card__daily-report')).toBeNull();
+  });
+
+  it('スレッドボタンでスレッドを開き、「+ 返信を追加」で返信フォームを開いた後、スレッドボタン再押下で両方が閉じる', async () => {
+    const fetchMock = vi.fn(() =>
+      Promise.resolve(
+        new Response(JSON.stringify({ comments: [], commentsCount: 0 }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+      )
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const post = makePost('post-thread-sync');
+    renderPostCard(post);
+
+    const threadBtn = screen.getByRole('button', { name: /スレッド/ });
+    fireEvent.click(threadBtn);
+
+    expect(await screen.findByText('コメントスレッド (0件)')).toBeTruthy();
+    expect(screen.queryByLabelText('返信・コメント')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: '+ 返信を追加' }));
+    expect(screen.getByLabelText('返信・コメント')).toBeTruthy();
+
+    fireEvent.click(threadBtn);
+    expect(screen.queryByText('コメントスレッド (0件)')).toBeNull();
+    expect(screen.queryByLabelText('返信・コメント')).toBeNull();
+  });
+
+  it('「スレッドを閉じる」押下でもスレッドと返信フォームの両方が閉じる', async () => {
+    const fetchMock = vi.fn(() =>
+      Promise.resolve(
+        new Response(JSON.stringify({ comments: [], commentsCount: 0 }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+      )
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const post = makePost('post-thread-close-btn');
+    renderPostCard(post);
+
+    fireEvent.click(screen.getByRole('button', { name: /スレッド/ }));
+    expect(await screen.findByText('コメントスレッド (0件)')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: '+ 返信を追加' }));
+    expect(screen.getByLabelText('返信・コメント')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'スレッドを閉じる' }));
+    expect(screen.queryByText('コメントスレッド (0件)')).toBeNull();
+    expect(screen.queryByLabelText('返信・コメント')).toBeNull();
   });
 });
 

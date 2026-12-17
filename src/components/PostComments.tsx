@@ -12,7 +12,6 @@ interface PostCommentsProps {
   postId: string;
   isOptimistic?: boolean;
   showComments: boolean;
-  onCloseComments: () => void;
   showReplyForm: boolean;
   onOpenReplyForm: () => void;
   onCloseReplyForm: () => void;
@@ -25,7 +24,6 @@ export function PostComments({
   postId,
   isOptimistic,
   showComments,
-  onCloseComments,
   showReplyForm,
   onOpenReplyForm,
   onCloseReplyForm,
@@ -138,16 +136,11 @@ export function PostComments({
             <span className="post-comments__thread-title">
               <MessageCircle size={12} /> コメントスレッド ({commentsList.length}件)
             </span>
-            <div className="post-comments__thread-actions">
-              {!showReplyForm && (
-                <button type="button" onClick={onOpenReplyForm} className="post-comments__add-reply">
-                  + 返信を追加
-                </button>
-              )}
-              <button type="button" onClick={onCloseComments} className="post-comments__thread-close">
-                スレッドを閉じる
+            {!showReplyForm && (
+              <button type="button" onClick={onOpenReplyForm} className="post-comments__add-reply">
+                + 返信を追加
               </button>
-            </div>
+            )}
           </div>
 
           {/* コメント読み込み中 */}
@@ -172,11 +165,7 @@ export function PostComments({
             </div>
           ) : commentsList.length === 0 ? (
             /* コメントなし */
-            <p className="post-comments__empty">
-              {showReplyForm
-                ? 'まだコメントはありません。上のフォームから返信や考察を追記できます。'
-                : 'まだコメントはありません。「+ 返信を追加」から返信や考察を追記できます。'}
-            </p>
+            <p className="post-comments__empty">まだコメントはありません。</p>
           ) : (
             /* コメントリスト（時系列スレッド） */
             <div className="post-comments__list">

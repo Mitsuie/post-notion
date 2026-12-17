@@ -163,7 +163,6 @@ describe('API エラー時の表示と再試行', () => {
       <PostComments
         postId="p1"
         showComments={true}
-        onCloseComments={vi.fn()}
         showReplyForm={false}
         onOpenReplyForm={vi.fn()}
         onCloseReplyForm={vi.fn()}

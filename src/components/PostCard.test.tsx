@@ -203,37 +203,13 @@ describe('PostCard 日報連携マークの配置とスレッド開閉連動', (
     fireEvent.click(threadBtn);
 
     expect(await screen.findByText('コメントスレッド (0件)')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'スレッドを閉じる' })).toBeNull();
     expect(screen.queryByLabelText('返信・コメント')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: '+ 返信を追加' }));
     expect(screen.getByLabelText('返信・コメント')).toBeTruthy();
 
     fireEvent.click(threadBtn);
-    expect(screen.queryByText('コメントスレッド (0件)')).toBeNull();
-    expect(screen.queryByLabelText('返信・コメント')).toBeNull();
-  });
-
-  it('「スレッドを閉じる」押下でもスレッドと返信フォームの両方が閉じる', async () => {
-    const fetchMock = vi.fn(() =>
-      Promise.resolve(
-        new Response(JSON.stringify({ comments: [], commentsCount: 0 }), {
-          status: 200,
-          headers: { 'content-type': 'application/json' },
-        })
-      )
-    );
-    vi.stubGlobal('fetch', fetchMock);
-
-    const post = makePost('post-thread-close-btn');
-    renderPostCard(post);
-
-    fireEvent.click(screen.getByRole('button', { name: /スレッド/ }));
-    expect(await screen.findByText('コメントスレッド (0件)')).toBeTruthy();
-
-    fireEvent.click(screen.getByRole('button', { name: '+ 返信を追加' }));
-    expect(screen.getByLabelText('返信・コメント')).toBeTruthy();
-
-    fireEvent.click(screen.getByRole('button', { name: 'スレッドを閉じる' }));
     expect(screen.queryByText('コメントスレッド (0件)')).toBeNull();
     expect(screen.queryByLabelText('返信・コメント')).toBeNull();
   });

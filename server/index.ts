@@ -1,13 +1,7 @@
 import { serve } from '@hono/node-server';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { createServerApp } from './app.ts';
+import { createServerApp, DEFAULT_DIST_DIR } from './app.ts';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const distDir = path.resolve(__dirname, '../dist');
-
-const serverApp = createServerApp({ distDir });
+const serverApp = createServerApp({ distDir: DEFAULT_DIST_DIR });
 
 // サーバー起動
 // 既定はループバック限定。LAN へ公開する場合のみシェルで HOST=0.0.0.0 を指定する
@@ -17,7 +11,7 @@ const hostname = process.env.HOST || '127.0.0.1';
 const isLoopback = hostname === '127.0.0.1' || hostname === 'localhost' || hostname === '::1';
 
 console.log(`🚀 Post-Notion Server running at http://${hostname}:${port}`);
-console.log(`📁 Static assets served from: ${distDir}`);
+console.log(`📁 Static assets served from: ${DEFAULT_DIST_DIR}`);
 if (!isLoopback) {
   console.warn(
     `⚠️  HOST=${hostname} で起動しています。LAN に公開中のため、同一ネットワークの端末から認証なしで Notion API を操作できます。`

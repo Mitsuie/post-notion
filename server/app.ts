@@ -11,12 +11,12 @@ import { buildContentSecurityPolicy, CSP_HEADER_NAME } from '../scripts/csp.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const DEFAULT_DIST_DIR = path.resolve(__dirname, '../dist');
+export const DEFAULT_DIST_DIR = path.resolve(__dirname, '../dist');
 
 export type CreateServerAppOptions = {
-  /** .env / .dev.vars の探索基点ディレクトリ（既定: process.cwd()） */
+  /** .env / .dev.vars の探索基点および相対 distDir の解決基点（既定: process.cwd()） */
   cwd?: string;
-  /** 静的ファイル配信および index.html の参照先ディレクトリ（既定: ../dist） */
+  /** 静的ファイル配信および index.html の参照先ディレクトリ（相対パス時は cwd 基点、空文字・未指定時は DEFAULT_DIST_DIR） */
   distDir?: string;
   /** ベースとなる環境変数（既定: process.env） */
   baseEnv?: Record<string, string | undefined>;
@@ -26,8 +26,9 @@ export type CreateServerAppOptions = {
  * Node.js スタンドアロンサーバー用の Hono アプリケーションを構築する
  */
 export function createServerApp(options: CreateServerAppOptions = {}) {
-  const cwd = options.cwd ?? process.cwd();
-  const distDir = options.distDir ?? DEFAULT_DIST_DIR;
+  const cwd = path.resolve(options.cwd?.trim() ? options.cwd : process.cwd());
+  const rawDistDir = options.distDir?.trim() ? options.distDir : DEFAULT_DIST_DIR;
+  const distDir = path.resolve(cwd, rawDistDir);
   const envPath = path.resolve(cwd, '.env');
   const devVarsPath = path.resolve(cwd, '.dev.vars');
 
@@ -109,11 +110,11 @@ export function createServerApp(options: CreateServerAppOptions = {}) {
   // 2. 共通BFF API ルートをマウント
   serverApp.route('/', apiApp);
 
-  // 3. 静的ファイル配信 (dist ディレクトリ)
+  // 3. 静的ファイル配信（常に空でない絶対パスを root に渡し、cwd との一致による "/" 参照を防ぐ）
   serverApp.use(
     '/*',
     serveStatic({
-      root: path.relative(process.cwd(), distDir),
+      root: distDir,
     })
   );
 

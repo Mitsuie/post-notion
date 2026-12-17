@@ -477,6 +477,13 @@ select:focus-visible,
     gap: 2px;
     margin-left: auto;
   }
+  .post-comments__add-reply,
+  .post-comments__thread-close {
+    display: inline-flex;
+    align-items: center;
+    min-height: 34px;
+    padding: 6px 8px;
+  }
 }
 
 /* ==========================================================================
@@ -1114,7 +1121,7 @@ select:focus-visible,
 /* ==========================================================================
    タイムラインの投稿カード（PostCard）
    ピン留め・送信中は修飾クラス、ボタンの選択状態は aria-pressed / aria-expanded で表現する。
-   返信一覧・返信ボタンの状態色は .card-action-btn:hover より優先させる（従来のインライン指定と同じ見た目にするため）
+   スレッドボタンの状態色は .card-action-btn:hover より優先させる（従来のインライン指定と同じ見た目にするため）
    ========================================================================== */
 .post-card {
   border-radius: var(--radius-lg);
@@ -1141,6 +1148,7 @@ select:focus-visible,
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   margin-bottom: 8px;
   font-size: 0.8rem;
   color: var(--text-secondary);
@@ -1150,12 +1158,15 @@ select:focus-visible,
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
 }
 
 .post-card__pin {
   display: inline-flex;
   align-items: center;
   gap: 3px;
+  flex-shrink: 0;
+  white-space: nowrap;
   padding: 2px 8px;
   border-radius: var(--radius-sm);
   background: var(--bg-tertiary);
@@ -1178,12 +1189,16 @@ select:focus-visible,
 .post-card__author {
   font-weight: 600;
   color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .post-card__meta {
   display: flex;
   align-items: center;
-  gap: 4px;
+  flex-shrink: 0;
+  gap: 6px;
 }
 
 .post-card__sending {
@@ -1199,6 +1214,7 @@ select:focus-visible,
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  white-space: nowrap;
   color: var(--text-muted);
 }
 
@@ -1360,6 +1376,8 @@ select:focus-visible,
   padding: 4px 6px;
   border-radius: var(--radius-sm);
   transition: color 0.15s ease;
+  font-family: inherit;
+  font-size: 0.75rem;
   font-weight: 400;
 }
 .post-card__details-toggle[aria-expanded="true"] {
@@ -1379,7 +1397,7 @@ select:focus-visible,
   line-height: 1;
 }
 
-/* 返信一覧・返信ボタン（.card-action-btn と併用） */
+/* スレッドボタン（.card-action-btn と併用） */
 .post-card__thread-btn {
   font-weight: 400;
 }

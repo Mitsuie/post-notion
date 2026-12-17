@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { MarkdownView } from './MarkdownView';
-import { Pin, MessageCircle, MessageSquarePlus, Clock, Loader2, ChevronDown, ChevronUp, FileText, ExternalLink, Calendar, Trash2, Pencil, AlertCircle, RefreshCw } from 'lucide-react';
+import { Pin, MessageCircle, Clock, Loader2, ChevronDown, ChevronUp, FileText, ExternalLink, Calendar, Trash2, Pencil, AlertCircle, RefreshCw } from 'lucide-react';
 import type { Post, Tag } from '../types';
 import { usePostBlocks } from '../hooks/usePostBlocks';
 import { PostComments } from './PostComments';
@@ -35,6 +35,11 @@ export function PostCard({
   const isOptimistic = Boolean(post.isOptimistic);
   // コメント件数は ['posts'] キャッシュの値を直接表示する（コメント取得・投稿時に postsCache 経由で更新される）
   const commentsCount = post.commentsCount ?? 0;
+
+  const handleCloseComments = () => {
+    setShowComments(false);
+    setShowReplyForm(false);
+  };
 
   // タイトルのインライン編集
   const [isEditingTitle, setIsEditingTitle] = useState(false);
@@ -133,6 +138,12 @@ export function PostCard({
 
         {/* 投稿日時 / 送信中ステータス */}
         <div className="post-card__meta">
+          {/* 日報連携マーク */}
+          {post.dailyReport && (
+            <span className="post-card__daily-report" title="日報連携済み (DB_日報)">
+              <Calendar size={13} />
+            </span>
+          )}
           {isOptimistic ? (
             <span className="post-card__sending">
               <Loader2 size={12} className="animate-spin" /> 送信中...
@@ -256,13 +267,6 @@ export function PostCard({
             <span className="show-on-mobile">{showDetails ? '閉じる' : '本文'}</span>
             {showDetails ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
           </button>
-
-          {/* 日報連携マーク */}
-          {post.dailyReport && (
-            <span className="post-card__daily-report" title="日報連携済み (DB_日報)">
-              <Calendar size={13} />
-            </span>
-          )}
         </div>
 
         <div className="post-card__footer-end">
@@ -272,7 +276,7 @@ export function PostCard({
               href={post.url || `https://notion.so/${post.id.replace(/-/g, '')}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="card-action-btn mobile-action-btn"
+              className="card-action-btn"
               title="Notion公式ページを新しいタブで開く"
             >
               <ExternalLink size={13} />
@@ -281,36 +285,21 @@ export function PostCard({
             </a>
           )}
 
-          {/* 2. 返信一覧ボタン */}
+          {/* 2. スレッドボタン */}
           <button
             type="button"
             disabled={isOptimistic}
-            className={`card-action-btn mobile-action-btn post-card__thread-btn${commentsCount > 0 ? ' post-card__thread-btn--has-comments' : ''}`}
-            onClick={() => setShowComments((prev) => !prev)}
+            className={`card-action-btn post-card__thread-btn${commentsCount > 0 ? ' post-card__thread-btn--has-comments' : ''}`}
+            onClick={() => (showComments ? handleCloseComments() : setShowComments(true))}
             aria-expanded={showComments}
-            title="返信コメント一覧を表示/非表示"
+            title="スレッドを表示/非表示"
           >
             <MessageCircle size={13} />
-            <span className="hide-on-mobile">返信一覧</span>
-            <span className="show-on-mobile">スレッド</span>
+            <span>スレッド</span>
             {commentsCount > 0 && <span>({commentsCount})</span>}
           </button>
 
-          {/* 3. 返信（入力欄）ボタン */}
-          <button
-            type="button"
-            disabled={isOptimistic}
-            className="card-action-btn mobile-action-btn post-card__thread-btn"
-            onClick={() => setShowReplyForm((prev) => !prev)}
-            aria-expanded={showReplyForm}
-            title="この投稿に返信を作成"
-          >
-            <MessageSquarePlus size={13} />
-            <span className="hide-on-mobile">返信</span>
-            <span className="show-on-mobile">返信</span>
-          </button>
-
-          {/* 4. その他の操作（送信中の未確定投稿では表示しない） */}
+          {/* 3. その他の操作（送信中の未確定投稿では表示しない） */}
           {!isOptimistic && menuItems.length > 0 && <PostActionsMenu items={menuItems} />}
         </div>
       </div>
@@ -320,7 +309,7 @@ export function PostCard({
         postId={post.id}
         isOptimistic={isOptimistic}
         showComments={showComments}
-        onCloseComments={() => setShowComments(false)}
+        onCloseComments={handleCloseComments}
         showReplyForm={showReplyForm}
         onOpenReplyForm={() => setShowReplyForm(true)}
         onCloseReplyForm={() => setShowReplyForm(false)}

@@ -311,4 +311,32 @@ describe('PostComments スレッド表示と返信送信の結合フロー', () 
     expect(textarea.value).toBe('失敗時に残すべき返信');
     expect(onCloseReplyForm).not.toHaveBeenCalled();
   });
+
+  it('コメント 0 件かつ返信フォーム非表示のときは「+ 返信を追加」を案内する空状態文言が表示される', async () => {
+    renderPostComments({
+      postId: 'post-empty-closed-form',
+      showComments: true,
+      showReplyForm: false,
+    });
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('まだコメントはありません。「+ 返信を追加」から返信や考察を追記できます。')
+      ).toBeTruthy();
+    });
+  });
+
+  it('コメント 0 件かつ返信フォーム表示中のときは上のフォームを案内する空状態文言が表示される', async () => {
+    renderPostComments({
+      postId: 'post-empty-open-form',
+      showComments: true,
+      showReplyForm: true,
+    });
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('まだコメントはありません。上のフォームから返信や考察を追記できます。')
+      ).toBeTruthy();
+    });
+  });
 });

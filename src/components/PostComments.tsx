@@ -173,7 +173,9 @@ export function PostComments({
           ) : commentsList.length === 0 ? (
             /* コメントなし */
             <p className="post-comments__empty">
-              まだコメントはありません。上のフォームから返信や考察を追記できます。
+              {showReplyForm
+                ? 'まだコメントはありません。上のフォームから返信や考察を追記できます。'
+                : 'まだコメントはありません。「+ 返信を追加」から返信や考察を追記できます。'}
             </p>
           ) : (
             /* コメントリスト（時系列スレッド） */

@@ -477,8 +477,8 @@ select:focus-visible,
     gap: 2px;
     margin-left: auto;
   }
-  .post-comments__add-reply,
-  .post-comments__thread-close {
+  .post-card .post-comments__add-reply,
+  .post-card .post-comments__thread-close {
     display: inline-flex;
     align-items: center;
     min-height: 34px;

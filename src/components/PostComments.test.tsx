@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, createEvent, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ToastProvider } from './Toast';
 import { PostComments } from './PostComments';
@@ -116,20 +116,72 @@ describe('PostComments Markdown 入力補助・送信・自動リサイズ', () 
     expect(textarea.value).toBe('1. first\n2. ');
   });
 
-  it('Tab / Shift+Tab で 2 スペースインデント／アウトデントされる', async () => {
+  it('返信欄のプレースホルダーが簡素な表記になっている', () => {
+    renderPostComments();
+    const textarea = screen.getByLabelText('返信・コメント') as HTMLTextAreaElement;
+    expect(textarea.placeholder).toBe('返信・コメント');
+  });
+
+  it('Cmd/Ctrl + ] / [ で単一行・複数行の 2 スペースインデント／アウトデントが動作し、Shift 併用や Tab では発火しない', async () => {
     renderPostComments();
     const textarea = screen.getByLabelText('返信・コメント') as HTMLTextAreaElement;
 
+    // 単一行: Cmd + ] でインデント
     fireEvent.change(textarea, { target: { value: '- item' } });
     textarea.setSelectionRange(6, 6);
-    fireEvent.keyDown(textarea, { key: 'Tab' });
+    const cmdIndentEvent = createEvent.keyDown(textarea, { key: ']', metaKey: true });
+    fireEvent(textarea, cmdIndentEvent);
+    expect(cmdIndentEvent.defaultPrevented).toBe(true);
     expect(textarea.value).toBe('  - item');
 
-    // useMarkdownShortcuts 内の setTimeout によるカーソル位置復元を待つ
     await new Promise((resolve) => setTimeout(resolve, 0));
 
-    fireEvent.keyDown(textarea, { key: 'Tab', shiftKey: true });
+    // 単一行: Ctrl + [ でアウトデント
+    const ctrlOutdentEvent = createEvent.keyDown(textarea, { key: '[', ctrlKey: true });
+    fireEvent(textarea, ctrlOutdentEvent);
+    expect(ctrlOutdentEvent.defaultPrevented).toBe(true);
     expect(textarea.value).toBe('- item');
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    // 複数行選択: Ctrl + ] で一括インデント、Cmd + [ で一括アウトデント
+    fireEvent.change(textarea, { target: { value: '- line1\n- line2' } });
+    textarea.setSelectionRange(0, 15);
+    const multiIndentEvent = createEvent.keyDown(textarea, { key: ']', ctrlKey: true });
+    fireEvent(textarea, multiIndentEvent);
+    expect(multiIndentEvent.defaultPrevented).toBe(true);
+    expect(textarea.value).toBe('  - line1\n  - line2');
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const multiOutdentEvent = createEvent.keyDown(textarea, { key: '[', metaKey: true });
+    fireEvent(textarea, multiOutdentEvent);
+    expect(multiOutdentEvent.defaultPrevented).toBe(true);
+    expect(textarea.value).toBe('- line1\n- line2');
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    // Cmd/Ctrl + Shift + ] / [ では発火しない
+    const shiftIndentEvent = createEvent.keyDown(textarea, { key: ']', metaKey: true, shiftKey: true });
+    fireEvent(textarea, shiftIndentEvent);
+    expect(shiftIndentEvent.defaultPrevented).toBe(false);
+    expect(textarea.value).toBe('- line1\n- line2');
+
+    const shiftOutdentEvent = createEvent.keyDown(textarea, { key: '[', ctrlKey: true, shiftKey: true });
+    fireEvent(textarea, shiftOutdentEvent);
+    expect(shiftOutdentEvent.defaultPrevented).toBe(false);
+    expect(textarea.value).toBe('- line1\n- line2');
+
+    // Tab / Shift + Tab では defaultPrevented にならず、テキストも変化しない
+    const tabEvent = createEvent.keyDown(textarea, { key: 'Tab' });
+    fireEvent(textarea, tabEvent);
+    expect(tabEvent.defaultPrevented).toBe(false);
+    expect(textarea.value).toBe('- line1\n- line2');
+
+    const shiftTabEvent = createEvent.keyDown(textarea, { key: 'Tab', shiftKey: true });
+    fireEvent(textarea, shiftTabEvent);
+    expect(shiftTabEvent.defaultPrevented).toBe(false);
+    expect(textarea.value).toBe('- line1\n- line2');
   });
 
   it('Cmd/Ctrl + Enter で POST /api/posts/:id/comments が送信される', async () => {

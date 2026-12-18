@@ -9,7 +9,7 @@ interface UseMarkdownShortcutsOptions {
 /**
  * テキストエリアでのMarkdown編集体験を向上させるカスタムフック
  * - Cmd/Ctrl + Enter による即時送信
- * - Tab / Shift + Tab による2スペースインデント・アウトデント（複数行選択対応）
+ * - Cmd/Ctrl + ] / Cmd/Ctrl + [ による2スペースインデント・アウトデント（複数行選択対応）
  * - Enter キー押下時のリスト記法・チェックボックス・引用記法の自動継続
  */
 export function useMarkdownShortcuts({
@@ -31,8 +31,13 @@ export function useMarkdownShortcuts({
     const textarea = textareaRef.current;
     if (!textarea) return;
 
-    // 2. Tab / Shift + Tab による階層インデント制御（半角スペース2文字）
-    if (e.key === 'Tab') {
+    // 2. Cmd/Ctrl + ] / [ による階層インデント制御（半角スペース2文字）
+    // JIS / US 配列の物理キー差異を避けるため e.key で判定し、Shift 併用はタブ切り替え等と競合させないため除外
+    const hasPrimaryModifier = (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey;
+    const isIndent = hasPrimaryModifier && e.key === ']';
+    const isOutdent = hasPrimaryModifier && e.key === '[';
+
+    if (isIndent || isOutdent) {
       e.preventDefault();
       const start = textarea.selectionStart;
       const end = textarea.selectionEnd;
@@ -45,8 +50,8 @@ export function useMarkdownShortcuts({
 
       if (start === end) {
         // 単一カーソル（選択範囲なし）
-        if (!e.shiftKey) {
-          // Tab: 行頭にインデントを追加して階層を下げる
+        if (isIndent) {
+          // Cmd/Ctrl + ]: 行頭にインデントを追加して階層を下げる
           const beforeLine = currentValue.substring(0, lineStart);
           const afterLineStart = currentValue.substring(lineStart);
           const newValue = beforeLine + indent + afterLineStart;
@@ -55,7 +60,7 @@ export function useMarkdownShortcuts({
             textarea.selectionStart = textarea.selectionEnd = start + indent.length;
           }, 0);
         } else {
-          // Shift + Tab: 行頭のインデントを最大2文字削除（階層を上げる / アウトデント）
+          // Cmd/Ctrl + [: 行頭のインデントを最大2文字削除（階層を上げる / アウトデント）
           const currentLine = currentValue.substring(lineStart, actualLineEnd);
           let removedCount = 0;
           if (currentLine.startsWith('  ')) {
@@ -77,8 +82,8 @@ export function useMarkdownShortcuts({
         const selectedLinesText = currentValue.substring(lineStart, actualLineEnd);
         const lines = selectedLinesText.split('\n');
 
-        if (!e.shiftKey) {
-          // Tab: 選択範囲の全行頭にインデント追加
+        if (isIndent) {
+          // Cmd/Ctrl + ]: 選択範囲の全行頭にインデント追加
           const newLines = lines.map((line) => indent + line);
           const replacement = newLines.join('\n');
           const newValue = currentValue.substring(0, lineStart) + replacement + currentValue.substring(actualLineEnd);
@@ -88,7 +93,7 @@ export function useMarkdownShortcuts({
             textarea.selectionEnd = end + indent.length * lines.length;
           }, 0);
         } else {
-          // Shift + Tab: 選択範囲の全行頭から最大2文字削除
+          // Cmd/Ctrl + [: 選択範囲の全行頭から最大2文字削除
           let totalRemoved = 0;
           let firstLineRemoved = 0;
           const newLines = lines.map((line, idx) => {

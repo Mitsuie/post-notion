@@ -174,7 +174,7 @@ export function InputBar({
     // execCommand 非対応時は既定の貼り付けに任せ、onChange で改行を置換する
   };
 
-  // 本文欄キーボードイベント（Markdown自動補完、Tab階層インデント、Cmd/Ctrl+Enter送信フック）
+  // 本文欄キーボードイベント（Markdown自動補完、Cmd/Ctrl + ] / [ 階層インデント、Cmd/Ctrl+Enter送信フック）
   const { handleKeyDown: handleBodyKeyDown } = useMarkdownShortcuts({
     textareaRef: bodyTextareaRef,
     onChange: setBody,
@@ -212,7 +212,7 @@ export function InputBar({
         onChange={handleContentChange}
         onKeyDown={handleKeyDown}
         onPaste={handlePaste}
-        placeholder="いま考えていること、タイトル... (改行不可 / Cmd+Enter で即送信)"
+        placeholder="タイトル"
         aria-label="タイトル"
         rows={2}
         className="input-field input-title input-bar__title"
@@ -224,7 +224,7 @@ export function InputBar({
         value={body}
         onChange={(e) => setBody(e.target.value)}
         onKeyDown={handleBodyKeyDown}
-        placeholder="本文・詳細メモ (任意、改行可、Markdown対応)..."
+        placeholder="本文"
         aria-label="本文"
         rows={3}
         className={`input-field input-body input-bar__body${

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, createEvent, fireEvent, render, screen } from '@testing-library/react';
 import { InputBar } from './InputBar';
 
 function getPinButton() {
@@ -209,7 +209,7 @@ describe('InputBar 入力バリデーション・タグ必須制御・送信時�
 
     // タグを選択すると送信可能になる
     fireEvent.click(screen.getByRole('button', { name: /タグ選択/ }));
-    fireEvent.click(screen.getByRole('button', { name: '仕事' }));
+    fireEvent.click(screen.getByRole('option', { name: '仕事' }));
     expect(submitBtn.disabled).toBe(false);
 
     fireEvent.click(submitBtn);
@@ -246,8 +246,8 @@ describe('InputBar 入力バリデーション・タグ必須制御・送信時�
     fireEvent.change(titleInput, { target: { value: '送信テストタイトル' } });
     fireEvent.change(bodyInput, { target: { value: '- 詳細メモ1\n- 詳細メモ2' } });
     fireEvent.click(screen.getByRole('button', { name: /タグ選択/ }));
-    fireEvent.click(screen.getByRole('button', { name: '仕事' }));
-    fireEvent.click(screen.getByRole('button', { name: 'メモ' }));
+    fireEvent.click(screen.getByRole('option', { name: '仕事' }));
+    fireEvent.click(screen.getByRole('option', { name: 'メモ' }));
 
     expect(screen.getByText('#仕事')).toBeTruthy();
     expect(screen.getByText('#メモ')).toBeTruthy();
@@ -275,5 +275,60 @@ describe('InputBar 入力バリデーション・タグ必須制御・送信時�
     expect(bodyInput.value).toBe('- 詳細メモ1\n- 詳細メモ2');
     expect(screen.getByText('#仕事')).toBeTruthy();
     expect(screen.getByText('#メモ')).toBeTruthy();
+  });
+
+  it('タイトル欄・本文欄のプレースホルダーが簡素な表記になっている', () => {
+    render(
+      <InputBar
+        availableTags={sampleTags}
+        isTagsConfigured={true}
+        isDailyReportConfigured={false}
+        onSubmit={vi.fn()}
+      />
+    );
+
+    const titleInput = screen.getByLabelText('タイトル') as HTMLTextAreaElement;
+    const bodyInput = screen.getByLabelText('本文') as HTMLTextAreaElement;
+    expect(titleInput.placeholder).toBe('タイトル');
+    expect(bodyInput.placeholder).toBe('本文');
+  });
+
+  it('本文欄で Tab / Shift + Tab によるフォーカス移動が妨げられず、Cmd/Ctrl + ] / [ でインデント／アウトデントされる', async () => {
+    render(
+      <InputBar
+        availableTags={sampleTags}
+        isTagsConfigured={true}
+        isDailyReportConfigured={false}
+        onSubmit={vi.fn()}
+      />
+    );
+
+    const bodyInput = screen.getByLabelText('本文') as HTMLTextAreaElement;
+    fireEvent.change(bodyInput, { target: { value: '- メモ' } });
+    bodyInput.setSelectionRange(4, 4);
+
+    // Tab / Shift + Tab では defaultPrevented にならず値も変わらない
+    const tabEvent = createEvent.keyDown(bodyInput, { key: 'Tab' });
+    fireEvent(bodyInput, tabEvent);
+    expect(tabEvent.defaultPrevented).toBe(false);
+    expect(bodyInput.value).toBe('- メモ');
+
+    const shiftTabEvent = createEvent.keyDown(bodyInput, { key: 'Tab', shiftKey: true });
+    fireEvent(bodyInput, shiftTabEvent);
+    expect(shiftTabEvent.defaultPrevented).toBe(false);
+    expect(bodyInput.value).toBe('- メモ');
+
+    // Cmd/Ctrl + ] でインデント、Cmd/Ctrl + [ でアウトデント
+    const indentEvent = createEvent.keyDown(bodyInput, { key: ']', ctrlKey: true });
+    fireEvent(bodyInput, indentEvent);
+    expect(indentEvent.defaultPrevented).toBe(true);
+    expect(bodyInput.value).toBe('  - メモ');
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const outdentEvent = createEvent.keyDown(bodyInput, { key: '[', metaKey: true });
+    fireEvent(bodyInput, outdentEvent);
+    expect(outdentEvent.defaultPrevented).toBe(true);
+    expect(bodyInput.value).toBe('- メモ');
   });
 });

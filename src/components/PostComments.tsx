@@ -73,7 +73,7 @@ export function PostComments({
   // 返信欄の自動高さ調整
   useAutoResizeTextarea(replyTextareaRef, replyText, 220, showReplyForm);
 
-  // コメント入力欄キーボード操作 (Markdown自動継続、Tabインデント、Cmd/Ctrl + Enter で即時送信)
+  // コメント入力欄キーボード操作 (Markdown自動継続、Cmd/Ctrl + ] / [ インデント、Cmd/Ctrl + Enter で即時送信)
   const { handleKeyDown: handleReplyKeyDown } = useMarkdownShortcuts({
     textareaRef: replyTextareaRef,
     onChange: setReplyText,
@@ -106,7 +106,7 @@ export function PostComments({
             value={replyText}
             onChange={(e) => setReplyText(e.target.value)}
             onKeyDown={handleReplyKeyDown}
-            placeholder="返信や考察メモを入力 (改行可、Markdown対応)..."
+            placeholder="返信・コメント"
             aria-label="返信・コメント"
             rows={3}
             className="input-field input-comment post-comments__input"

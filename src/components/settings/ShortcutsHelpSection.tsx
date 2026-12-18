@@ -28,7 +28,7 @@ export function ShortcutsHelpSection({ version = `v${__APP_VERSION__}` }: Shortc
         <div className="settings-shortcuts__row">
           <span>階層インデント / アウトデント</span>
           <kbd className="settings-shortcuts__kbd">
-            Tab / Shift + Tab
+            Cmd / Ctrl + ] / [
           </kbd>
         </div>
       </div>

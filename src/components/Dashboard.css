@@ -210,23 +210,24 @@
 }
 
 .dashboard__kpi-value--compact {
-  font-size: clamp(0.95rem, 3.2vw, 1.15rem);
-  gap: 5px;
+  font-size: clamp(1.1rem, 3.6vw, 1.35rem);
+  gap: 6px;
 }
 
 .dashboard__kpi-value--compact .dashboard__kpi-unit {
-  font-size: clamp(0.66rem, 2vw, 0.74rem);
+  font-size: clamp(0.68rem, 1.8vw, 0.76rem);
 }
 
 .dashboard__kpi-pair {
   display: inline-flex;
   align-items: baseline;
+  gap: 4px;
   white-space: nowrap;
 }
 
 .dashboard__kpi-sep {
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: 0.9rem;
   font-weight: 500;
 }
 
@@ -615,6 +616,14 @@
 @media (max-width: 420px) {
   .dashboard__kpi-grid {
     grid-template-columns: 1fr;
+  }
+
+  .dashboard__kpi-value--compact {
+    font-size: 1.35rem;
+  }
+
+  .dashboard__kpi-value--compact .dashboard__kpi-unit {
+    font-size: 0.76rem;
   }
 
   .dashboard__heatmap-weekdays,

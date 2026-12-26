@@ -241,13 +241,13 @@ export function Dashboard({ onBack }: DashboardProps) {
                     <div className="dashboard__kpi-value dashboard__kpi-value--compact">
                       <span className="dashboard__kpi-pair">
                         {summary.last7DaysCount.toLocaleString()}
-                        <span className="dashboard__kpi-unit">件(7日)</span>
+                        <span className="dashboard__kpi-unit">件 (7日)</span>
                       </span>
                       <span className="dashboard__kpi-sep" aria-hidden="true">/</span>
                       <span className="dashboard__kpi-pair">
                         {summary.last30DaysCount.toLocaleString()}
                         {summary.recentTruncated ? '+' : ''}
-                        <span className="dashboard__kpi-unit">件(30日)</span>
+                        <span className="dashboard__kpi-unit">件 (30日)</span>
                       </span>
                     </div>
                   </div>

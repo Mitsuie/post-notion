@@ -4,7 +4,7 @@ import { getJapanTodayDateString } from './dailyReport.ts';
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 export const DEFAULT_TZ_OFFSET_MINUTES = -540; // JST (+09:00)
-export const ACTIVITY_RANGE_DAYS = 14;
+export const ACTIVITY_RANGE_DAYS = 30;
 const MIN_TZ_OFFSET_MINUTES = -840;
 const MAX_TZ_OFFSET_MINUTES = 840;
 
@@ -14,7 +14,7 @@ export interface DashboardDateRange {
   from30DaysIso: string; // クライアントローカルの30日前 0:00 の ISO 8601
   from30DaysMs: number; // クライアントローカルの30日前 0:00 の UTC エポック ms
   from7DaysMs: number; // クライアントローカルの7日前 0:00 の UTC エポック ms
-  activityDates: string[]; // 13日前〜当日までの14日間（昇順 YYYY-MM-DD）
+  activityDates: string[]; // 29日前〜当日までの30日間（昇順 YYYY-MM-DD）
 }
 
 export interface DashboardPostPageLike {
@@ -110,7 +110,7 @@ export function resolveDashboardDateRange(
 }
 
 /**
- * 直近 30 日分のポストページ群からダッシュボードのサマリーと 14 日間アクティビティを集計する純粋関数
+ * 直近 30 日分のポストページ群からダッシュボードのサマリーと 30 日間アクティビティを集計する純粋関数
  */
 export function aggregatePostsDashboard(
   pages: readonly DashboardPostPageLike[],

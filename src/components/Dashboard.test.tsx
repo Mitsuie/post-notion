@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { DashboardData } from '../types';
+import { STORAGE_KEYS } from '../utils/storageKeys';
 import { Dashboard } from './Dashboard';
 
 const mockUseDashboard = vi.fn();
@@ -10,17 +11,26 @@ vi.mock('../hooks/useDashboard', () => ({
   useDashboard: (options?: { enabled?: boolean }) => mockUseDashboard(options),
 }));
 
+beforeEach(() => {
+  localStorage.clear();
+});
+
 afterEach(() => {
   cleanup();
+  localStorage.clear();
   vi.clearAllMocks();
 });
 
+// 2026-11-27 (金) 〜 2026-12-26 (土) の 30 日分
 function createActivityDays(): Array<{ date: string; count: number }> {
-  return Array.from({ length: 14 }, (_, i) => {
-    const day = 13 + i;
+  return Array.from({ length: 30 }, (_, i) => {
+    const dt = new Date(Date.UTC(2026, 10, 27 + i));
+    const yyyy = dt.getUTCFullYear();
+    const mm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+    const dd = String(dt.getUTCDate()).padStart(2, '0');
     return {
-      date: `2026-12-${String(day).padStart(2, '0')}`,
-      count: i % 3 === 0 ? 0 : i,
+      date: `${yyyy}-${mm}-${dd}`,
+      count: i % 4 === 0 ? 0 : (i % 5) + 1,
     };
   });
 }
@@ -47,7 +57,7 @@ function createDashboardData(overrides: Partial<DashboardData> = {}): DashboardD
     },
     activity: {
       days: createActivityDays(),
-      rangeDays: 14,
+      rangeDays: 30,
     },
     postsDb: {
       connected: true,
@@ -80,7 +90,7 @@ function createDashboardData(overrides: Partial<DashboardData> = {}): DashboardD
 }
 
 describe('Dashboard コンポーネント', () => {
-  it('正常データ取得時に KPI・14日間アクティビティ・最終投稿日時・3 DB 接続ステータスを表示する', () => {
+  it('2 段ヘッダー・KPI・初期表示（30日ヒートマップ・月曜始まり）・3 DB 接続ステータスを表示する', () => {
     const refetch = vi.fn();
     const onBack = vi.fn();
     mockUseDashboard.mockReturnValue({
@@ -92,13 +102,23 @@ describe('Dashboard コンポーネント', () => {
       refetch,
     });
 
-    render(<Dashboard onBack={onBack} />);
+    const { container } = render(<Dashboard onBack={onBack} />);
 
-    // ヘッダーと操作ボタン
-    expect(screen.getByRole('heading', { name: 'ダッシュボード' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /タイムラインへ/ }));
+    // ヘッダー 2 段構成とボタン動作
+    const navRow = container.querySelector('.dashboard__header-nav');
+    const mainRow = container.querySelector('.dashboard__header-main');
+    expect(navRow).not.toBeNull();
+    expect(mainRow).not.toBeNull();
+    const backBtn = within(navRow as HTMLElement).getByRole('button', { name: /タイムラインへ/ });
+    const heading = within(mainRow as HTMLElement).getByRole('heading', { name: 'ダッシュボード' });
+    const refreshBtn = within(mainRow as HTMLElement).getByRole('button', {
+      name: 'ダッシュボードを更新',
+    });
+    expect(heading).toBeTruthy();
+
+    fireEvent.click(backBtn);
     expect(onBack).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole('button', { name: 'ダッシュボードを更新' }));
+    fireEvent.click(refreshBtn);
     expect(refetch).toHaveBeenCalledTimes(1);
 
     // KPI カード
@@ -115,13 +135,22 @@ describe('Dashboard コンポーネント', () => {
     expect(screen.queryByText(/総投稿数/)).toBeNull();
     expect(screen.queryByText(/コメント総数/)).toBeNull();
 
-    // 14 日間アクティビティと最終投稿日時
-    const bars = screen.getAllByRole('listitem');
-    expect(bars).toHaveLength(14);
-    expect(bars[0].getAttribute('aria-label')).toBe('2026-12-13: 0件');
-    expect(bars[13].getAttribute('aria-label')).toBe('2026-12-26: 13件');
-    expect(screen.getByText(/最終投稿:/)).toBeTruthy();
-    expect(screen.queryByText(/最終投稿: 投稿なし/)).toBeNull();
+    // 初期表示: 30日・ヒートマップ・月曜始まり
+    expect(screen.getByRole('button', { name: '30日' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'ヒートマップ' }).getAttribute('aria-pressed')).toBe(
+      'true'
+    );
+    expect(screen.getByRole('button', { name: '月始' }).getAttribute('aria-pressed')).toBe('true');
+
+    const heatmap = screen.getByRole('group', { name: '直近30日間の投稿ヒートマップ' });
+    const cells = within(heatmap).getAllByRole('button');
+    expect(cells).toHaveLength(30);
+
+    const weekdays = Array.from(container.querySelectorAll('.dashboard__heatmap-weekday')).map(
+      (el) => el.textContent
+    );
+    expect(weekdays).toEqual(['月', '火', '水', '木', '金', '土', '日']);
+    expect(screen.getByText(/期間合計:.*（日付をタップして件数を表示）/)).toBeTruthy();
 
     // 3 DB 接続ステータスと API 認証キー
     expect(screen.getByText('ポストDB')).toBeTruthy();
@@ -131,6 +160,113 @@ describe('Dashboard コンポーネント', () => {
     expect(screen.getByText('本日の日報: 作成済み')).toBeTruthy();
     expect(screen.getByText('API認証キー')).toBeTruthy();
     expect(screen.getByText('設定済み')).toBeTruthy();
+  });
+
+  it('ヒートマップセルのクリックで日付・曜日・件数を表示し、再クリックで解除する', () => {
+    mockUseDashboard.mockReturnValue({
+      data: createDashboardData(),
+      isLoading: false,
+      isRefetching: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+
+    render(<Dashboard onBack={vi.fn()} />);
+
+    // 2026-12-26 (index 29): count = (29 % 5) + 1 = 5
+    const targetCell = screen.getByRole('button', { name: '2026/12/26 (土): 5件' });
+    fireEvent.click(targetCell);
+
+    expect(targetCell.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByText('選択中: 2026/12/26 (土) — 5 件')).toBeTruthy();
+
+    // 再クリックで解除
+    fireEvent.click(targetCell);
+    expect(targetCell.getAttribute('aria-pressed')).toBe('false');
+    expect(screen.queryByText(/選択中:/)).toBeNull();
+    expect(screen.getByText(/期間合計:/)).toBeTruthy();
+  });
+
+  it('[14日] 切替で表示セルが 14 個になり、範囲外となった選択状態が自動解除される', () => {
+    mockUseDashboard.mockReturnValue({
+      data: createDashboardData(),
+      isLoading: false,
+      isRefetching: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+
+    render(<Dashboard onBack={vi.fn()} />);
+
+    // 30日範囲の先頭（2026-11-27: 14日範囲外）を選択
+    const oldCell = screen.getByRole('button', { name: '2026/11/27 (金): 0件' });
+    fireEvent.click(oldCell);
+    expect(screen.getByText('選択中: 2026/11/27 (金) — 0 件')).toBeTruthy();
+
+    // [14日] に切替
+    fireEvent.click(screen.getByRole('button', { name: '14日' }));
+    expect(screen.getByRole('button', { name: '14日' }).getAttribute('aria-pressed')).toBe('true');
+
+    const heatmap14 = screen.getByRole('group', { name: '直近14日間の投稿ヒートマップ' });
+    expect(within(heatmap14).getAllByRole('button')).toHaveLength(14);
+    expect(screen.queryByText(/選択中:/)).toBeNull();
+    expect(screen.getByText(/期間合計:/)).toBeTruthy();
+  });
+
+  it('[日始] 切替で曜日ヘッダーが日始まりに変わり localStorage へ保存・復元される', () => {
+    mockUseDashboard.mockReturnValue({
+      data: createDashboardData(),
+      isLoading: false,
+      isRefetching: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+
+    const { container, unmount } = render(<Dashboard onBack={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole('button', { name: '日始' }));
+    expect(screen.getByRole('button', { name: '日始' }).getAttribute('aria-pressed')).toBe('true');
+    expect(localStorage.getItem(STORAGE_KEYS.dashboardWeekStart)).toBe('sun');
+
+    const weekdays = Array.from(container.querySelectorAll('.dashboard__heatmap-weekday')).map(
+      (el) => el.textContent
+    );
+    expect(weekdays).toEqual(['日', '月', '火', '水', '木', '金', '土']);
+
+    // 再マウント時も localStorage から日始まりが復元される
+    unmount();
+    render(<Dashboard onBack={vi.fn()} />);
+    expect(screen.getByRole('button', { name: '日始' }).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('[棒] 切替で棒グラフが表示され、バーのクリックで件数を表示できる', () => {
+    mockUseDashboard.mockReturnValue({
+      data: createDashboardData(),
+      isLoading: false,
+      isRefetching: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+
+    render(<Dashboard onBack={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole('button', { name: '棒' }));
+    expect(screen.getByRole('button', { name: '棒' }).getAttribute('aria-pressed')).toBe('true');
+    // ヒートマップ専用フッター（月始/日始）は棒グラフ表示中は非表示
+    expect(screen.queryByRole('group', { name: '週の開始曜日' })).toBeNull();
+
+    const barGroup = screen.getByRole('group', { name: '直近30日間の日別投稿数' });
+    const bars = within(barGroup).getAllByRole('button');
+    expect(bars).toHaveLength(30);
+
+    const targetBar = within(barGroup).getByRole('button', { name: '2026/12/26 (土): 5件' });
+    fireEvent.click(targetBar);
+    expect(targetBar.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByText('選択中: 2026/12/26 (土) — 5 件')).toBeTruthy();
   });
 
   it('上限打ち切り（recentTruncated / pinnedTruncated / tagsTruncated）時に + 表記と注記を表示する', () => {

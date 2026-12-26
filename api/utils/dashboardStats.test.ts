@@ -6,7 +6,7 @@ afterEach(() => {
 });
 
 describe('resolveDashboardDateRange', () => {
-  it('有効な date と tzOffset からクライアント基準の 7日/30日境界と 14日間配列を生成する', () => {
+  it('有効な date と tzOffset からクライアント基準の 7日/30日境界と 30日間配列を生成する', () => {
     const range = resolveDashboardDateRange('2026-12-26', '-540');
     expect(range.todayDate).toBe('2026-12-26');
     expect(range.tzOffsetMinutes).toBe(-540);
@@ -15,9 +15,9 @@ describe('resolveDashboardDateRange', () => {
     expect(range.from30DaysIso).toBe('2026-11-25T15:00:00.000Z');
     // 7日前 = JST 2026-12-19 00:00:00 = UTC 2026-12-18T15:00:00.000Z
     expect(new Date(range.from7DaysMs).toISOString()).toBe('2026-12-18T15:00:00.000Z');
-    expect(range.activityDates).toHaveLength(14);
-    expect(range.activityDates[0]).toBe('2026-12-13');
-    expect(range.activityDates[13]).toBe('2026-12-26');
+    expect(range.activityDates).toHaveLength(30);
+    expect(range.activityDates[0]).toBe('2026-11-27');
+    expect(range.activityDates[29]).toBe('2026-12-26');
   });
 
   it('UTC (tzOffset=0) や負のオフセット (UTC-5 = 300) を正しく扱う', () => {
@@ -26,8 +26,9 @@ describe('resolveDashboardDateRange', () => {
     // EST 2026-03-05 00:00:00 = UTC 2026-03-05T05:00:00.000Z
     // 30日前 = UTC 2026-02-03T05:00:00.000Z
     expect(range.from30DaysIso).toBe('2026-02-03T05:00:00.000Z');
-    expect(range.activityDates[0]).toBe('2026-02-20');
-    expect(range.activityDates[13]).toBe('2026-03-05');
+    expect(range.activityDates).toHaveLength(30);
+    expect(range.activityDates[0]).toBe('2026-02-04');
+    expect(range.activityDates[29]).toBe('2026-03-05');
   });
 
   it('未指定・不正な date や範囲外の tzOffset は JST (-540) と Asia/Tokyo 当日にフォールバックする', () => {
@@ -57,7 +58,7 @@ describe('aggregatePostsDashboard', () => {
     dailyReportKey: '日報',
   };
 
-  it('7日/30日境界・14日間日別振り分け・日報連携率・タグ未設定率・最終投稿日時を正確に集計する', () => {
+  it('7日/30日境界・30日間日別振り分け・日報連携率・タグ未設定率・最終投稿日時を正確に集計する', () => {
     const pages = [
       // 当日 JST 2026-12-26 01:00 (UTC 2026-12-25T16:00:00Z): 日報あり・タグあり
       {
@@ -128,14 +129,15 @@ describe('aggregatePostsDashboard', () => {
       latestPostAt: '2026-12-26T12:40:00.000Z',
     });
 
-    expect(activity.rangeDays).toBe(14);
+    expect(activity.rangeDays).toBe(30);
     const byDate = new Map(activity.days.map((d) => [d.date, d.count]));
     expect(byDate.get('2026-12-26')).toBe(2);
     expect(byDate.get('2026-12-19')).toBe(1);
     expect(byDate.get('2026-12-18')).toBe(1);
     expect(byDate.get('2026-12-13')).toBe(0);
-    // 14日範囲外 (12/06) は days に含まれない
-    expect(byDate.has('2026-12-06')).toBe(false);
+    // 30日範囲内 (12/06) は days に含まれ、30日範囲外 (11/26) は含まれない
+    expect(byDate.get('2026-12-06')).toBe(1);
+    expect(byDate.has('2026-11-26')).toBe(false);
   });
 
   it('0件時は各カウント0・率0%・フォールバック最終投稿日時を返す', () => {
@@ -158,7 +160,7 @@ describe('aggregatePostsDashboard', () => {
       untaggedRate: 0,
       latestPostAt: '2026-10-01T00:00:00.000Z',
     });
-    expect(activity.days).toHaveLength(14);
+    expect(activity.days).toHaveLength(30);
     expect(activity.days.every((d) => d.count === 0)).toBe(true);
   });
 

@@ -140,7 +140,7 @@ describe('GET /api/dashboard', () => {
     expect(notion).not.toHaveBeenCalled();
   });
 
-  it('3 DB すべて正常接続時、サマリー・14日間アクティビティ・タグ件数・本日の日報有無・マスクIDを返す', async () => {
+  it('3 DB すべて正常接続時、サマリー・30日間アクティビティ・タグ件数・本日の日報有無・マスクIDを返す', async () => {
     mockNotionDashboard({
       recentPosts: [
         {
@@ -191,10 +191,13 @@ describe('GET /api/dashboard', () => {
       untaggedRate: 33,
       latestPostAt: '2026-12-26T12:40:00.000Z',
     });
-    expect(json.activity.rangeDays).toBe(14);
-    expect(json.activity.days).toHaveLength(14);
+    expect(json.activity.rangeDays).toBe(30);
+    expect(json.activity.days).toHaveLength(30);
+    expect(json.activity.days[0].date).toBe('2026-11-27');
+    expect(json.activity.days[29].date).toBe('2026-12-26');
     expect(json.activity.days.find((d: any) => d.date === '2026-12-26')?.count).toBe(1);
     expect(json.activity.days.find((d: any) => d.date === '2026-12-20')?.count).toBe(1);
+    expect(json.activity.days.find((d: any) => d.date === '2026-12-10')?.count).toBe(1);
 
     expect(json.postsDb).toEqual({
       connected: true,

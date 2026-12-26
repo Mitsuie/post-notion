@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -10,13 +11,26 @@ import {
   Tag,
 } from 'lucide-react';
 import { useDashboard } from '../hooks/useDashboard';
+import {
+  buildHeatmapWeeks,
+  formatActivityDateWithWeekday,
+  getHeatmapLevel,
+  WEEKDAY_LABELS,
+  type WeekStartDay,
+} from '../utils/dashboardActivity';
 import { formatDate, formatFullDate } from '../utils/date';
+import { getItem, setItem, STORAGE_KEYS } from '../utils/storage';
 import { DbStatusCard } from './DbStatusCard';
 import './Dashboard.css';
 
 export interface DashboardProps {
   onBack: () => void;
 }
+
+type ActivityRange = 14 | 30;
+type ChartMode = 'heatmap' | 'bar';
+
+const LEGEND_LEVELS = [0, 1, 2, 3, 4] as const;
 
 function formatShortMonthDay(ymd: string): string {
   const parts = ymd.split('-');
@@ -45,6 +59,13 @@ export function Dashboard({ onBack }: DashboardProps) {
     enabled: true,
   });
 
+  const [activityRange, setActivityRange] = useState<ActivityRange>(30);
+  const [chartMode, setChartMode] = useState<ChartMode>('heatmap');
+  const [weekStart, setWeekStart] = useState<WeekStartDay>(() =>
+    getItem(STORAGE_KEYS.dashboardWeekStart) === 'sun' ? 'sun' : 'mon'
+  );
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
+
   const isWorking = isLoading || isRefetching;
   const summary = data?.summary ?? null;
   const activity = data?.activity ?? null;
@@ -53,55 +74,90 @@ export function Dashboard({ onBack }: DashboardProps) {
     ? formatTruncatedNotice(summary.recentTruncated, summary.pinnedTruncated)
     : null;
 
-  const maxActivityCount = activity
-    ? Math.max(...activity.days.map((d) => d.count), 1)
-    : 1;
+  const visibleDays = activity
+    ? activityRange === 14
+      ? activity.days.slice(-14)
+      : activity.days
+    : [];
 
-  const startDateLabel = activity && activity.days.length > 0 ? formatShortMonthDay(activity.days[0].date) : '';
+  const selectedDay = selectedDate
+    ? (visibleDays.find((d) => d.date === selectedDate) ?? null)
+    : null;
+
+  const periodTotal = visibleDays.reduce((sum, d) => sum + d.count, 0);
+  const maxActivityCount = Math.max(...visibleDays.map((d) => d.count), 1);
+  const heatmapWeeks = buildHeatmapWeeks(visibleDays, weekStart);
+  const weekdayLabels = WEEKDAY_LABELS[weekStart];
+
+  const startDateLabel =
+    visibleDays.length > 0 ? formatShortMonthDay(visibleDays[0].date) : '';
   const midDateLabel =
-    activity && activity.days.length > 0
-      ? formatShortMonthDay(activity.days[Math.floor(activity.days.length / 2)].date)
+    visibleDays.length > 0
+      ? formatShortMonthDay(visibleDays[Math.floor(visibleDays.length / 2)].date)
       : '';
   const endDateLabel =
-    activity && activity.days.length > 0
-      ? formatShortMonthDay(activity.days[activity.days.length - 1].date)
+    visibleDays.length > 0
+      ? formatShortMonthDay(visibleDays[visibleDays.length - 1].date)
       : '';
+
+  const handleSelectRange = (nextRange: ActivityRange) => {
+    setActivityRange(nextRange);
+    if (selectedDate && activity) {
+      const nextDays = nextRange === 14 ? activity.days.slice(-14) : activity.days;
+      if (!nextDays.some((d) => d.date === selectedDate)) {
+        setSelectedDate(null);
+      }
+    }
+  };
+
+  const handleSelectWeekStart = (nextWeekStart: WeekStartDay) => {
+    setWeekStart(nextWeekStart);
+    setItem(STORAGE_KEYS.dashboardWeekStart, nextWeekStart);
+  };
+
+  const handleToggleDate = (date: string) => {
+    setSelectedDate((prev) => (prev === date ? null : date));
+  };
 
   return (
     <div className="dashboard animate-fade-in">
-      {/* セクション1: ダッシュボードヘッダー */}
+      {/* セクション1: ダッシュボードヘッダー（2段構成） */}
       <div className="dashboard__header">
-        <button
-          type="button"
-          className="action-chip-btn dashboard__back-btn"
-          onClick={onBack}
-        >
-          <ArrowLeft size={14} />
-          <span>タイムラインへ</span>
-        </button>
-
-        <h2 className="dashboard__title">ダッシュボード</h2>
-
-        <div className="dashboard__header-meta">
-          {data?.timestamp && (
-            <time
-              className="dashboard__updated-at"
-              dateTime={data.timestamp}
-              title={`最終更新: ${formatFullDate(data.timestamp)}`}
-            >
-              {formatDate(data.timestamp)}
-            </time>
-          )}
+        <div className="dashboard__header-nav">
           <button
             type="button"
-            className="action-chip-btn dashboard__refresh-btn"
-            onClick={() => void refetch()}
-            disabled={isWorking}
-            aria-label="ダッシュボードを更新"
+            className="action-chip-btn dashboard__back-btn"
+            onClick={onBack}
           >
-            <RefreshCw size={13} className={isWorking ? 'animate-spin' : ''} />
-            <span>更新</span>
+            <ArrowLeft size={14} />
+            <span>タイムラインへ</span>
           </button>
+        </div>
+
+        <div className="dashboard__header-main">
+          <h2 className="dashboard__title">ダッシュボード</h2>
+
+          <div className="dashboard__header-meta">
+            {data?.timestamp && (
+              <time
+                className="dashboard__updated-at"
+                dateTime={data.timestamp}
+                title={`最終更新: ${formatFullDate(data.timestamp)}`}
+              >
+                {formatDate(data.timestamp)}
+              </time>
+            )}
+            <button
+              type="button"
+              className="action-chip-btn dashboard__refresh-btn"
+              onClick={() => void refetch()}
+              disabled={isWorking}
+              aria-label="ダッシュボードを更新"
+            >
+              <RefreshCw size={13} className={isWorking ? 'animate-spin' : ''} />
+              <span>更新</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -247,12 +303,12 @@ export function Dashboard({ onBack }: DashboardProps) {
             )}
           </section>
 
-          {/* セクション3: 投稿アクティビティ（直近 14 日間） */}
+          {/* セクション3: 投稿アクティビティ（期間切替＋ヒートマップ／棒グラフ） */}
           {activity && summary && (
             <section className="dashboard__section" aria-labelledby="dashboard-activity-heading">
               <div className="dashboard__section-header">
                 <h3 id="dashboard-activity-heading" className="dashboard__section-title">
-                  投稿アクティビティ（直近 {activity.rangeDays} 日間）
+                  投稿アクティビティ
                 </h3>
                 <span
                   className="dashboard__latest-post"
@@ -263,40 +319,201 @@ export function Dashboard({ onBack }: DashboardProps) {
               </div>
 
               <div className="dashboard__activity-card glass">
-                <div
-                  className="dashboard__activity-bars"
-                  role="list"
-                  aria-label="直近14日間の日別投稿数"
-                >
-                  {activity.days.map((day) => {
-                    const heightPct =
-                      day.count === 0
-                        ? 0
-                        : Math.max(Math.round((day.count / maxActivityCount) * 100), 8);
-                    const label = `${day.date}: ${day.count}件`;
-                    return (
-                      <div
-                        key={day.date}
-                        className="dashboard__activity-col"
-                        role="listitem"
-                        title={label}
-                        aria-label={label}
-                      >
-                        <div className="dashboard__activity-track">
-                          <div
-                            className={`dashboard__activity-bar${day.count === 0 ? ' dashboard__activity-bar--zero' : ''}`}
-                            style={day.count > 0 ? { height: `${heightPct}%` } : undefined}
-                          />
-                        </div>
+                {/* カード内ツールバー */}
+                <div className="dashboard__activity-toolbar">
+                  <div className="dashboard__segment" role="group" aria-label="表示期間">
+                    <button
+                      type="button"
+                      className="dashboard__segment-btn"
+                      aria-pressed={activityRange === 14}
+                      onClick={() => handleSelectRange(14)}
+                    >
+                      14日
+                    </button>
+                    <button
+                      type="button"
+                      className="dashboard__segment-btn"
+                      aria-pressed={activityRange === 30}
+                      onClick={() => handleSelectRange(30)}
+                    >
+                      30日
+                    </button>
+                  </div>
+
+                  <div className="dashboard__segment" role="group" aria-label="表示形式">
+                    <button
+                      type="button"
+                      className="dashboard__segment-btn"
+                      aria-pressed={chartMode === 'heatmap'}
+                      onClick={() => setChartMode('heatmap')}
+                    >
+                      ヒートマップ
+                    </button>
+                    <button
+                      type="button"
+                      className="dashboard__segment-btn"
+                      aria-pressed={chartMode === 'bar'}
+                      onClick={() => setChartMode('bar')}
+                    >
+                      棒
+                    </button>
+                  </div>
+                </div>
+
+                {chartMode === 'heatmap' ? (
+                  /* 週カレンダー型ヒートマップ */
+                  <div
+                    className="dashboard__heatmap"
+                    role="group"
+                    aria-label={`直近${visibleDays.length}日間の投稿ヒートマップ`}
+                  >
+                    <div className="dashboard__heatmap-weekdays" aria-hidden="true">
+                      <span className="dashboard__heatmap-week-spacer" />
+                      <div className="dashboard__heatmap-grid">
+                        {weekdayLabels.map((dayLabel) => (
+                          <span key={dayLabel} className="dashboard__heatmap-weekday">
+                            {dayLabel}
+                          </span>
+                        ))}
                       </div>
-                    );
-                  })}
+                    </div>
+
+                    <div className="dashboard__heatmap-rows">
+                      {heatmapWeeks.map((week, weekIndex) => (
+                        <div key={`${week.label}-${weekIndex}`} className="dashboard__heatmap-row">
+                          <span className="dashboard__heatmap-week-label">{week.label}</span>
+                          <div className="dashboard__heatmap-grid">
+                            {week.cells.map((cell, colIndex) => {
+                              if (!cell) {
+                                return (
+                                  <span
+                                    key={`empty-${weekIndex}-${colIndex}`}
+                                    className="dashboard__heatmap-cell dashboard__heatmap-cell--empty"
+                                    aria-hidden="true"
+                                  />
+                                );
+                              }
+                              const level = getHeatmapLevel(cell.count, maxActivityCount);
+                              const isSelected = selectedDay?.date === cell.date;
+                              const label = `${formatActivityDateWithWeekday(cell.date)}: ${cell.count}件`;
+                              return (
+                                <button
+                                  key={cell.date}
+                                  type="button"
+                                  className={`dashboard__heatmap-cell dashboard__heatmap-cell--l${level}${
+                                    isSelected ? ' dashboard__heatmap-cell--selected' : ''
+                                  }`}
+                                  aria-pressed={isSelected}
+                                  title={label}
+                                  aria-label={label}
+                                  onClick={() => handleToggleDate(cell.date)}
+                                />
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  /* 棒グラフビュー */
+                  <div className="dashboard__bar-view">
+                    <div
+                      className={`dashboard__activity-bars${
+                        visibleDays.length > 14 ? ' dashboard__activity-bars--dense' : ''
+                      }`}
+                      role="group"
+                      aria-label={`直近${visibleDays.length}日間の日別投稿数`}
+                    >
+                      {visibleDays.map((day) => {
+                        const heightPct =
+                          day.count === 0
+                            ? 0
+                            : Math.max(Math.round((day.count / maxActivityCount) * 100), 8);
+                        const isSelected = selectedDay?.date === day.date;
+                        const label = `${formatActivityDateWithWeekday(day.date)}: ${day.count}件`;
+                        return (
+                          <button
+                            key={day.date}
+                            type="button"
+                            className={`dashboard__activity-col${
+                              isSelected ? ' dashboard__activity-col--selected' : ''
+                            }`}
+                            aria-pressed={isSelected}
+                            title={label}
+                            aria-label={label}
+                            onClick={() => handleToggleDate(day.date)}
+                          >
+                            <span className="dashboard__activity-track">
+                              <span
+                                className={`dashboard__activity-bar${
+                                  day.count === 0 ? ' dashboard__activity-bar--zero' : ''
+                                }`}
+                                style={day.count > 0 ? { height: `${heightPct}%` } : undefined}
+                              />
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div className="dashboard__activity-axis" aria-hidden="true">
+                      <span>{startDateLabel}</span>
+                      <span>{midDateLabel}</span>
+                      <span>{endDateLabel}</span>
+                    </div>
+                  </div>
+                )}
+
+                {/* インライン詳細行（固定最小高さ） */}
+                <div className="dashboard__activity-detail" aria-live="polite">
+                  {selectedDay ? (
+                    <span className="dashboard__activity-detail-selected">
+                      選択中: {formatActivityDateWithWeekday(selectedDay.date)} —{' '}
+                      {selectedDay.count.toLocaleString()} 件
+                    </span>
+                  ) : (
+                    <span className="dashboard__activity-detail-hint">
+                      期間合計: {periodTotal.toLocaleString()} 件（日付をタップして件数を表示）
+                    </span>
+                  )}
                 </div>
-                <div className="dashboard__activity-axis" aria-hidden="true">
-                  <span>{startDateLabel}</span>
-                  <span>{midDateLabel}</span>
-                  <span>{endDateLabel}</span>
-                </div>
+
+                {/* ヒートマップフッター行（開始曜日切替＋濃淡凡例） */}
+                {chartMode === 'heatmap' && (
+                  <div className="dashboard__heatmap-footer">
+                    <div className="dashboard__segment" role="group" aria-label="週の開始曜日">
+                      <button
+                        type="button"
+                        className="dashboard__segment-btn"
+                        aria-pressed={weekStart === 'mon'}
+                        onClick={() => handleSelectWeekStart('mon')}
+                      >
+                        月始
+                      </button>
+                      <button
+                        type="button"
+                        className="dashboard__segment-btn"
+                        aria-pressed={weekStart === 'sun'}
+                        onClick={() => handleSelectWeekStart('sun')}
+                      >
+                        日始
+                      </button>
+                    </div>
+
+                    <div className="dashboard__heatmap-legend" aria-hidden="true">
+                      <span>少</span>
+                      <div className="dashboard__heatmap-legend-swatches">
+                        {LEGEND_LEVELS.map((lvl) => (
+                          <span
+                            key={lvl}
+                            className={`dashboard__heatmap-swatch dashboard__heatmap-cell--l${lvl}`}
+                          />
+                        ))}
+                      </div>
+                      <span>多</span>
+                    </div>
+                  </div>
+                )}
               </div>
             </section>
           )}

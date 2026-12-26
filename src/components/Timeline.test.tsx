@@ -240,4 +240,73 @@ describe('Timeline 空状態・フィルターリセット・ページングの�
     const page2Params = parsePostsRequest(fetchMock.mock.calls[1][0]);
     expect(page2Params.get('cursor')).toBe('cursor-page-2');
   });
+
+  it('固定優先 ON 時にピン留め投稿のみが返却された場合はフラット一覧で表示され、固定優先ボタン押下で pin=1/0 と title が切り替わる', async () => {
+    const oldPinnedPost = makePost('old-pinned', {
+      title: '30日以上前のピン留め投稿',
+      createdTime: '2025-01-01T00:00:00.000Z',
+      pinned: true,
+    });
+
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const params = parsePostsRequest(input);
+      if (params.get('pin') === '1') {
+        return Promise.resolve(
+          json({ posts: [oldPinnedPost], nextCursor: null, hasMore: false } satisfies PostsPage)
+        );
+      }
+      return Promise.resolve(
+        json({ posts: [], nextCursor: null, hasMore: false } satisfies PostsPage)
+      );
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderTimeline();
+
+    // 初期表示（pin=1・from あり）でピン留め投稿のみが返却された場合、フィルター空状態ではなく投稿カードが表示される
+    await waitFor(() => {
+      expect(screen.getByText('30日以上前のピン留め投稿')).toBeTruthy();
+    });
+    expect(screen.queryByText('条件に一致する投稿が見つかりませんでした')).toBeNull();
+
+    const firstParams = parsePostsRequest(fetchMock.mock.calls[0][0]);
+    expect(firstParams.get('pin')).toBe('1');
+    expect(firstParams.has('from')).toBe(true);
+
+    const pinButton = screen.getByRole('button', { name: /固定優先/ });
+    expect(pinButton.getAttribute('aria-pressed')).toBe('true');
+    expect(pinButton.getAttribute('title')).toBe(
+      'ピン固定優先: 有効（作成日フィルターに関わらず最上部に表示 / クリックで無効化）'
+    );
+
+    // フィルターパネル内に作成日フィルターの注記が表示される
+    fireEvent.click(screen.getByRole('button', { name: /^フィルター/ }));
+    expect(
+      screen.getByText('※ 固定優先 ON 時は、ピン留め投稿を作成日に関わらず表示します')
+    ).toBeTruthy();
+
+    // 固定優先 OFF へ切り替え → pin=0 のリクエストが飛び、title も更新される
+    fireEvent.click(pinButton);
+
+    await waitFor(() => {
+      const offParams = parsePostsRequest(fetchMock.mock.calls[fetchMock.mock.calls.length - 1][0]);
+      expect(offParams.get('pin')).toBe('0');
+      expect(offParams.has('from')).toBe(true);
+      expect(screen.getByText('条件に一致する投稿が見つかりませんでした')).toBeTruthy();
+    });
+    expect(pinButton.getAttribute('aria-pressed')).toBe('false');
+    expect(pinButton.getAttribute('title')).toBe('ピン固定優先: 無効 (クリックで有効化)');
+
+    // 再度 ON へ切り替え → pin=1 状態のキャッシュ済みピン留め投稿と有効時の title が復帰する
+    fireEvent.click(pinButton);
+
+    await waitFor(() => {
+      expect(screen.getByText('30日以上前のピン留め投稿')).toBeTruthy();
+    });
+    expect(screen.queryByText('条件に一致する投稿が見つかりませんでした')).toBeNull();
+    expect(pinButton.getAttribute('aria-pressed')).toBe('true');
+    expect(pinButton.getAttribute('title')).toBe(
+      'ピン固定優先: 有効（作成日フィルターに関わらず最上部に表示 / クリックで無効化）'
+    );
+  });
 });

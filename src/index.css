@@ -862,6 +862,14 @@ select:focus-visible,
   margin-left: auto;
 }
 
+/* 作成日フィルターの補足説明 */
+.timeline-filter__note {
+  margin: 8px 0 0;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
 /* タグ */
 .timeline-filter__tag-clear {
   background: none;

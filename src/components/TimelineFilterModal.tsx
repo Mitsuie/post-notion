@@ -178,6 +178,10 @@ export function TimelineFilterModal({
             )}
           </div>
         )}
+
+        <p className="timeline-filter__note">
+          ※ 固定優先 ON 時は、ピン留め投稿を作成日に関わらず表示します
+        </p>
       </div>
 
       {/* セクション2: タグフィルター（複数選択可 - タグDB設定時かつタグ存在時のみ表示） */}

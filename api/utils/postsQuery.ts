@@ -11,7 +11,7 @@ export type PostsQueryParams = {
   to?: string; // 作成日時の上限（ISO 8601）
   tags: string[]; // いずれかを含む（OR 条件）
   order: 'desc' | 'asc';
-  pin: boolean; // ピン留めを先頭に並べる
+  pin: boolean; // ピン留めを先頭に並べ、作成日フィルター（from / to）の対象外にする
   q?: string; // タイトルに含むキーワード
   cursor?: string;
 };
@@ -57,6 +57,7 @@ export function parsePostsQueryParams(query: Record<string, string | undefined>)
 /**
  * PostsQueryParams とスキーマから dataSources.query の filter / sorts / start_cursor を組み立てる（純粋関数）
  * - 条件は and で結合する。タグは OR 条件
+ * - pin: true かつ schema.pinnedKey がある場合は作成日条件（from / to）を (pinned == true OR from) / (pinned == true OR to) に展開し、作成日フィルターに関わらずピン留め投稿を含める
  * - タグ条件があるのにタグプロパティが存在しない場合は null（該当なし）を返す
  * - キーワードはタイトルの contains（Notion は大文字小文字を区別しない）
  */
@@ -69,12 +70,18 @@ export function buildPostsQuery(
   start_cursor?: string;
 } | null {
   const conditions: FilterCondition[] = [];
+  const pinnedFilter =
+    params.pin && schema.pinnedKey
+      ? { property: schema.pinnedKey, checkbox: { equals: true } }
+      : null;
 
   if (params.from) {
-    conditions.push({ timestamp: 'created_time', created_time: { on_or_after: params.from } });
+    const fromFilter = { timestamp: 'created_time' as const, created_time: { on_or_after: params.from } };
+    conditions.push(pinnedFilter ? { or: [pinnedFilter, fromFilter] } : fromFilter);
   }
   if (params.to) {
-    conditions.push({ timestamp: 'created_time', created_time: { on_or_before: params.to } });
+    const toFilter = { timestamp: 'created_time' as const, created_time: { on_or_before: params.to } };
+    conditions.push(pinnedFilter ? { or: [pinnedFilter, toFilter] } : toFilter);
   }
   if (params.tags.length > 0) {
     if (!schema.tagsKey) return null;

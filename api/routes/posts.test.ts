@@ -600,3 +600,62 @@ describe('入力サイズおよびブロック数の上限バリデーション'
     expect(notion).not.toHaveBeenCalled();
   });
 });
+
+describe('固定優先 ON 時の作成日フィルター除外（GET /api/posts）', () => {
+  beforeEach(() => invalidateSchemaCache());
+
+  it('pin=1 で from・to・q を指定すると、1 回の dataSources.query で作成日条件のみピン留めと OR 結合し、キーワード条件は AND で渡す', async () => {
+    notion.mockImplementation(async ({ path, method }: any) => {
+      if (method === 'get' && path === `databases/${POSTS_DB}`) return { data_sources: [{ id: POSTS_DS }] };
+      if (method === 'get' && path === `data_sources/${POSTS_DS}`) {
+        return {
+          properties: {
+            タイトル: { type: 'title' },
+            ピン留め: { type: 'checkbox' },
+          },
+        };
+      }
+      if (method === 'post' && path === `data_sources/${POSTS_DS}/query`) {
+        return { results: [], next_cursor: null, has_more: false };
+      }
+      throw new Error(`unexpected ${method} ${path}`);
+    });
+
+    const from = '2026-11-26T00:00:00.000Z';
+    const to = '2026-12-26T23:59:59.999Z';
+    const query = new URLSearchParams({ pin: '1', from, to, q: '仕様書' }).toString();
+    const res = await app.request(`${ORIGIN}/api/posts?${query}`, {}, ENV);
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ posts: [], nextCursor: null, hasMore: false });
+
+    const queryCalls = notion.mock.calls.filter(
+      ([args]: any) => args.method === 'post' && args.path === `data_sources/${POSTS_DS}/query`
+    );
+    expect(queryCalls).toHaveLength(1);
+    expect(queryCalls[0][0].body).toEqual({
+      filter: {
+        and: [
+          {
+            or: [
+              { property: 'ピン留め', checkbox: { equals: true } },
+              { timestamp: 'created_time', created_time: { on_or_after: from } },
+            ],
+          },
+          {
+            or: [
+              { property: 'ピン留め', checkbox: { equals: true } },
+              { timestamp: 'created_time', created_time: { on_or_before: to } },
+            ],
+          },
+          { property: 'タイトル', title: { contains: '仕様書' } },
+        ],
+      },
+      sorts: [
+        { property: 'ピン留め', direction: 'descending' },
+        { timestamp: 'created_time', direction: 'descending' },
+      ],
+      page_size: 50,
+    });
+  });
+});

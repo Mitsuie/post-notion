@@ -94,6 +94,89 @@ describe('buildPostsQuery', () => {
     ]);
   });
 
+  it('pin: true かつ from のみ指定時は作成日条件をピン留めとの OR に展開する', () => {
+    const query = buildPostsQuery(params({ pin: true, from: 'F' }), SCHEMA)!;
+    expect(query.filter).toEqual({
+      and: [
+        {
+          or: [
+            { property: 'ピン止め', checkbox: { equals: true } },
+            { timestamp: 'created_time', created_time: { on_or_after: 'F' } },
+          ],
+        },
+      ],
+    });
+  });
+
+  it('pin: true かつ from・to 両方指定時はそれぞれをピン留めとの OR 要素として 2 階層以内で構築する', () => {
+    const query = buildPostsQuery(params({ pin: true, from: 'F', to: 'T' }), SCHEMA)!;
+    expect(query.filter).toEqual({
+      and: [
+        {
+          or: [
+            { property: 'ピン止め', checkbox: { equals: true } },
+            { timestamp: 'created_time', created_time: { on_or_after: 'F' } },
+          ],
+        },
+        {
+          or: [
+            { property: 'ピン止め', checkbox: { equals: true } },
+            { timestamp: 'created_time', created_time: { on_or_before: 'T' } },
+          ],
+        },
+      ],
+    });
+  });
+
+  it('pin: true で from・to・複数タグ・キーワードを併用時は作成日のみピン留め OR にし、タグとキーワードはそのまま and に並べる', () => {
+    const query = buildPostsQuery(
+      params({ pin: true, from: 'F', to: 'T', tags: [TAG_A, TAG_B], q: 'notion' }),
+      { ...SCHEMA, titleKey: 'Name' }
+    )!;
+    expect(query.filter).toEqual({
+      and: [
+        {
+          or: [
+            { property: 'ピン止め', checkbox: { equals: true } },
+            { timestamp: 'created_time', created_time: { on_or_after: 'F' } },
+          ],
+        },
+        {
+          or: [
+            { property: 'ピン止め', checkbox: { equals: true } },
+            { timestamp: 'created_time', created_time: { on_or_before: 'T' } },
+          ],
+        },
+        {
+          or: [
+            { property: 'タグ', relation: { contains: TAG_A } },
+            { property: 'タグ', relation: { contains: TAG_B } },
+          ],
+        },
+        { property: 'Name', title: { contains: 'notion' } },
+      ],
+    });
+  });
+
+  it('pin: true かつ from・to 指定時に pinnedKey が存在しなければ従来の作成日条件のみになる', () => {
+    const query = buildPostsQuery(params({ pin: true, from: 'F', to: 'T' }), { tagsKey: 'タグ' })!;
+    expect(query.filter).toEqual({
+      and: [
+        { timestamp: 'created_time', created_time: { on_or_after: 'F' } },
+        { timestamp: 'created_time', created_time: { on_or_before: 'T' } },
+      ],
+    });
+  });
+
+  it('pin: true かつ作成日条件なし（全期間）の場合は filter を付与しない', () => {
+    const query = buildPostsQuery(params({ pin: true }), SCHEMA)!;
+    expect(query.filter).toBeUndefined();
+    expect(query.sorts).toEqual([
+      { property: 'ピン止め', direction: 'descending' },
+      { timestamp: 'created_time', direction: 'descending' },
+    ]);
+  });
+
   it('cursor を start_cursor に渡す', () => {
     expect(buildPostsQuery(params({ cursor: 'c1' }), SCHEMA)!.start_cursor).toBe('c1');
   });

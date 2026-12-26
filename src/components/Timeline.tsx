@@ -132,7 +132,11 @@ export function Timeline({
             className="chip-btn chip-btn-pin mobile-icon-btn"
             onClick={() => setPinPriority((prev) => !prev)}
             aria-pressed={pinPriority}
-            title={pinPriority ? 'ピン固定優先: 有効 (クリックで無効化)' : 'ピン固定優先: 無効 (クリックで有効化)'}
+            title={
+              pinPriority
+                ? 'ピン固定優先: 有効（作成日フィルターに関わらず最上部に表示 / クリックで無効化）'
+                : 'ピン固定優先: 無効 (クリックで有効化)'
+            }
           >
             <Pin size={12} />
             <span className="hide-on-mobile">固定優先: {pinPriority ? 'ON' : 'OFF'}</span>

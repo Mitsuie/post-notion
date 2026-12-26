@@ -125,7 +125,9 @@ describe('Dashboard コンポーネント', () => {
     expect(screen.getByText('ピン留め (全期間)')).toBeTruthy();
     expect(screen.getByText('12')).toBeTruthy();
     expect(screen.getByText('14')).toBeTruthy();
-    expect(screen.getByText('58 件 (30日)')).toBeTruthy();
+    expect(screen.getByText('件(7日)')).toBeTruthy();
+    expect(screen.getByText('58')).toBeTruthy();
+    expect(screen.getByText('件(30日)')).toBeTruthy();
     expect(screen.getByText('36')).toBeTruthy();
     expect(screen.getByText('件 (62%)')).toBeTruthy();
     expect(screen.getByText('9')).toBeTruthy();
@@ -305,7 +307,8 @@ describe('Dashboard コンポーネント', () => {
     render(<Dashboard onBack={vi.fn()} />);
 
     expect(screen.getByText('500+')).toBeTruthy();
-    expect(screen.getByText('1,000+ 件 (30日)')).toBeTruthy();
+    expect(screen.getByText('1,000+')).toBeTruthy();
+    expect(screen.getByText('件(30日)')).toBeTruthy();
     expect(screen.getByText('500+件のタグ登録')).toBeTruthy();
     expect(
       screen.getByText(/直近30日の最新1,000件・ピン留め最新500件を集計しています/)

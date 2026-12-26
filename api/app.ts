@@ -7,6 +7,7 @@ import { tagsRouter } from './routes/tags.ts';
 import { postsRouter } from './routes/posts.ts';
 import { statusRouter } from './routes/status.ts';
 import { configRouter } from './routes/config.ts';
+import { dashboardRouter } from './routes/dashboard.ts';
 
 export const app = new Hono<{ Bindings: Bindings }>();
 
@@ -62,6 +63,7 @@ app.route('/api/tags', tagsRouter);
 app.route('/api/posts', postsRouter);
 app.route('/api/status', statusRouter);
 app.route('/api/config', configRouter);
+app.route('/api/dashboard', dashboardRouter);
 
 // 未定義の /api/* ルートは JSON の 404 を返す
 // （Node.js サーバーで SPA フォールバックへ落ちて 200 text/html が返り、フロントがセッション失効と誤検知するのを防ぐ）

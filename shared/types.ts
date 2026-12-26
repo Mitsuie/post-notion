@@ -148,3 +148,72 @@ export interface StatusData {
     warning?: string;
   };
 }
+
+// ダッシュボード: 日別投稿アクティビティ（1日分）
+export interface DashboardDailyActivity {
+  date: string; // YYYY-MM-DD
+  count: number;
+}
+
+// ダッシュボード: ポスト DB サマリー（ピン留め全件＋直近30日分の集計）
+export interface DashboardPostsSummary {
+  pinnedCount: number | null;
+  pinnedTruncated: boolean;
+  last7DaysCount: number;
+  last30DaysCount: number;
+  recentTruncated: boolean;
+  dailyReportLinkedCount: number | null;
+  dailyReportLinkedRate: number | null;
+  untaggedCount: number | null;
+  untaggedRate: number | null;
+  latestPostAt: string | null;
+}
+
+// GET /api/dashboard のレスポンス
+export interface DashboardData {
+  status: 'ok' | 'degraded' | 'error';
+  timestamp: string;
+  environment: {
+    configured: boolean;
+    notionApiKeyConfigured?: boolean;
+    missing?: string[];
+  };
+  summary: DashboardPostsSummary | null;
+  activity: {
+    days: DashboardDailyActivity[];
+    rangeDays: number;
+  } | null;
+  postsDb: {
+    connected: boolean;
+    title?: string;
+    idMasked?: string;
+    properties?: string[];
+    accessible?: boolean;
+    error?: string;
+    warning?: string;
+  };
+  tagsDb: {
+    connected: boolean;
+    configured: boolean;
+    title?: string;
+    idMasked?: string;
+    tagsCount?: number;
+    tagsTruncated?: boolean;
+    tagsLimit?: number | null;
+    accessible?: boolean;
+    error?: string;
+    warning?: string;
+  };
+  dailyReportDb: {
+    connected: boolean;
+    configured: boolean;
+    title?: string;
+    idMasked?: string;
+    properties?: string[];
+    todayPageExists?: boolean;
+    todayDate?: string;
+    accessible?: boolean;
+    error?: string;
+    warning?: string;
+  };
+}

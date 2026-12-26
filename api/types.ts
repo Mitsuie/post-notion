@@ -24,4 +24,7 @@ export type {
   CommentsResponse,
   CreateCommentResponse,
   StatusData,
+  DashboardDailyActivity,
+  DashboardPostsSummary,
+  DashboardData,
 } from '../shared/types.ts';

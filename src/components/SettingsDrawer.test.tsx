@@ -3,19 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { SettingsDrawer, type SettingsDrawerProps } from './SettingsDrawer';
 
-vi.mock('../hooks/useSystemStatus', () => ({
-  useSystemStatus: vi.fn(() => ({
-    statusData: undefined,
-    isLoading: false,
-    isRefetching: false,
-    refetch: vi.fn(),
-    isDailyReportConfigured: false,
-    isTagsConfigured: false,
-    isDailyReportAccessible: false,
-    isTagsAccessible: false,
-  })),
-}));
-
 beforeEach(() => {
   document.body.style.overflow = '';
 });
@@ -54,6 +41,8 @@ describe('SettingsDrawer アクセシビリティと開閉挙動', () => {
     const dialog = screen.getByRole('dialog');
     expect(dialog.getAttribute('aria-modal')).toBe('true');
     expect(document.activeElement).toBe(screen.getByRole('button', { name: '閉じる' }));
+    expect(screen.getByText('設定')).toBeTruthy();
+    expect(screen.queryByText('Notion 接続状況')).toBeNull();
   });
 
   it('isOpen=true 時に兄弟要素へ inert が付与され、isOpen=false / アンマウント時に元の状態へ解除される', () => {

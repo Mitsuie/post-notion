@@ -505,6 +505,11 @@ select:focus-visible,
   border-color: var(--border-hover);
   background: var(--bg-tertiary);
 }
+.icon-btn-secondary[data-active="true"] {
+  background: var(--accent-light);
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
 
 .text-btn-muted {
   background: none;
@@ -1510,9 +1515,28 @@ select:focus-visible,
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   margin-bottom: 20px;
   padding-bottom: 12px;
   border-bottom: 1px solid var(--border-color);
+}
+
+.app-header__brand-btn {
+  display: inline-flex;
+  align-items: center;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+  border-radius: var(--radius-sm);
+}
+
+.app-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .app-header__subtitle {

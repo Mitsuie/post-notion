@@ -16,6 +16,9 @@ export type {
   PostBlocksResponse,
   CreateCommentPayload as CreateCommentInput,
   StatusData,
+  DashboardDailyActivity,
+  DashboardPostsSummary,
+  DashboardData,
 } from '../../shared/types';
 
 export interface Post extends PostItem {

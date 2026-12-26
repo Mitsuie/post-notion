@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Menu } from 'lucide-react';
+import { BarChart3, Menu } from 'lucide-react';
 import { usePostMutations } from './hooks/usePosts';
 import { useTags } from './hooks/useTags';
 import { checkHasDraft } from './hooks/useDraft';
@@ -10,6 +10,7 @@ import { getPostErrorMessage } from './utils/postErrors';
 import { getItem, setItem, STORAGE_KEYS } from './utils/storage';
 import { InputBar } from './components/InputBar';
 import { Timeline } from './components/Timeline';
+import { Dashboard } from './components/Dashboard';
 import { Logo } from './components/Logo';
 import { SettingsDrawer } from './components/SettingsDrawer';
 import { SessionExpiredModal } from './components/SessionExpiredModal';
@@ -36,8 +37,8 @@ export default function App() {
   const toast = useToast();
   const { createPost, isCreating, togglePin, archivePost, updateTitle } = usePostMutations();
   const { data: tagsData } = useTags();
-  // 起動時は接続診断（/api/status）を呼ばず、環境変数による設定有無だけを取得する
-  // （接続状況は設定ドロワーを開いたときに SettingsDrawer 内で取得する）
+  // 起動時はダッシュボード集計（/api/dashboard）を呼ばず、環境変数による設定有無だけを取得する
+  // （接続状況・集計はダッシュボード画面を開いたときに Dashboard 内で取得する）
   const { data: appConfig } = useAppConfig();
   const { preferences, setDefaultPinned, setDefaultDailyReport, setRequireTag } = useUserPreferences();
 
@@ -46,6 +47,7 @@ export default function App() {
     return (getItem(STORAGE_KEYS.theme) as 'light' | 'dark') || getSystemTheme();
   });
 
+  const [activeView, setActiveView] = useState<'timeline' | 'dashboard'>('timeline');
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isSessionExpired, setIsSessionExpired] = useState(false);
@@ -54,11 +56,8 @@ export default function App() {
   // タグDBが利用可能（設定済み かつ /api/tags の取得に成功）か判定
   // （/api/tags の configured は /api/config と同じ環境変数で判定されるため、/api/config の応答を待たない）
   const isTagsAccessible = tagsData?.configured === true;
-  // タグDB / 日報DB が明示的に設定されている場合のみ有効判定（安全サイド）
-  const isTagsConfigured = appConfig?.tagsConfigured === true || isTagsAccessible;
-  const isDailyReportConfigured = appConfig?.dailyReportConfigured === true;
   // 日報DBは設定済みなら利用可能とする（接続できない場合は投稿時の警告で伝わる）
-  const isDailyReportAccessible = isDailyReportConfigured;
+  const isDailyReportAccessible = appConfig?.dailyReportConfigured === true;
 
   // テーマ変更を HTML data-theme 属性、favicon、theme-color meta に同期
   // （保存はユーザーが切り替えたときのみ。未保存の間は OS 設定の変更に追従させる）
@@ -183,7 +182,7 @@ export default function App() {
       queryClient.invalidateQueries({ queryKey: POSTS_QUERY_KEY }),
       queryClient.invalidateQueries({ queryKey: ['tags'] }),
       queryClient.invalidateQueries({ queryKey: ['app-config'] }),
-      queryClient.invalidateQueries({ queryKey: ['system-status'] }),
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
     ]);
     setTimeout(() => setIsRefreshing(false), 500);
   }, [queryClient]);
@@ -214,22 +213,50 @@ export default function App() {
       {/* ヘッダー */}
       <header className="app-header">
         <div>
-          <Logo size="md" />
+          <button
+            type="button"
+            className="app-header__brand-btn"
+            onClick={() => setActiveView('timeline')}
+            aria-label="タイムラインを表示"
+          >
+            <Logo size="md" />
+          </button>
           <p className="app-header__subtitle">
             パーソナルSNS風ナレッジ収集基盤
           </p>
         </div>
 
-        {/* 設定用ハンバーガーメニューボタン */}
-        <button
-          type="button"
-          className="icon-btn-secondary"
-          onClick={() => setIsSettingsOpen(true)}
-          title="設定メニューを開く"
-          aria-label="設定メニューを開く"
-        >
-          <Menu size={18} />
-        </button>
+        {/* 右上アクション（ダッシュボード切替・設定メニュー） */}
+        <div className="app-header__actions">
+          <button
+            type="button"
+            className="icon-btn-secondary"
+            onClick={() =>
+              setActiveView((prev) => (prev === 'dashboard' ? 'timeline' : 'dashboard'))
+            }
+            aria-pressed={activeView === 'dashboard'}
+            data-active={activeView === 'dashboard'}
+            title={
+              activeView === 'dashboard' ? 'タイムラインへ戻る' : 'ダッシュボードを表示'
+            }
+            aria-label={
+              activeView === 'dashboard' ? 'タイムラインへ戻る' : 'ダッシュボードを表示'
+            }
+          >
+            <BarChart3 size={18} />
+          </button>
+
+          {/* 設定用ハンバーガーメニューボタン */}
+          <button
+            type="button"
+            className="icon-btn-secondary"
+            onClick={() => setIsSettingsOpen(true)}
+            title="設定メニューを開く"
+            aria-label="設定メニューを開く"
+          >
+            <Menu size={18} />
+          </button>
+        </div>
       </header>
 
       {/* 設定ドロワー */}
@@ -244,36 +271,41 @@ export default function App() {
         onSetDefaultPinned={setDefaultPinned}
         onSetDefaultDailyReport={setDefaultDailyReport}
         onSetRequireTag={setRequireTag}
-        isDailyReportConfigured={isDailyReportConfigured}
-        isTagsConfigured={isTagsConfigured}
-        isDailyReportAccessible={isDailyReportConfigured}
+        isDailyReportAccessible={isDailyReportAccessible}
+        isTagsAccessible={isTagsAccessible}
       />
 
       {/* メインコンテンツ */}
       <main>
-        {/* 高速投稿入力フォーム */}
-        <InputBar
-          availableTags={tags}
-          isTagsConfigured={isTagsAccessible}
-          isDailyReportConfigured={isDailyReportAccessible}
-          tagLimit={tagsData?.limit}
-          defaultPinned={preferences.defaultPinned}
-          defaultDailyReport={preferences.defaultDailyReport}
-          requireTag={preferences.requireTag}
-          onSubmit={handlePostSubmit}
-          isSubmitting={isCreating}
-        />
+        {activeView === 'dashboard' ? (
+          <Dashboard onBack={() => setActiveView('timeline')} />
+        ) : (
+          <>
+            {/* 高速投稿入力フォーム */}
+            <InputBar
+              availableTags={tags}
+              isTagsConfigured={isTagsAccessible}
+              isDailyReportConfigured={isDailyReportAccessible}
+              tagLimit={tagsData?.limit}
+              defaultPinned={preferences.defaultPinned}
+              defaultDailyReport={preferences.defaultDailyReport}
+              requireTag={preferences.requireTag}
+              onSubmit={handlePostSubmit}
+              isSubmitting={isCreating}
+            />
 
-        {/* タイムライン */}
-        <Timeline
-          availableTags={tags}
-          isTagsConfigured={isTagsAccessible}
-          onRefresh={handleRefresh}
-          isRefreshing={isRefreshing}
-          onTogglePin={handleTogglePin}
-          onArchive={handleArchive}
-          onUpdateTitle={handleUpdateTitle}
-        />
+            {/* タイムライン */}
+            <Timeline
+              availableTags={tags}
+              isTagsConfigured={isTagsAccessible}
+              onRefresh={handleRefresh}
+              isRefreshing={isRefreshing}
+              onTogglePin={handleTogglePin}
+              onArchive={handleArchive}
+              onUpdateTitle={handleUpdateTitle}
+            />
+          </>
+        )}
       </main>
 
       {/* ページ上部へ戻るボタン */}

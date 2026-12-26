@@ -1,5 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
-import { findPropertyKey, filterUsedPostsProperties, parseTagsLimit, queryAll } from './notion.ts';
+import {
+  findPropertyKey,
+  filterUsedPostsProperties,
+  parseTagsLimit,
+  queryAll,
+  queryAllWithMeta,
+} from './notion.ts';
 
 // has_more が false になるまで pages 件のページを返すテスト用の dataSources.query
 function fakeNotion(pages: number) {
@@ -30,6 +36,32 @@ describe('queryAll', () => {
     const results = await queryAll(notion, { data_source_id: 'ds' }, 10);
     expect(results).toHaveLength(10);
     expect(query).toHaveBeenCalledTimes(10);
+  });
+});
+
+describe('queryAllWithMeta', () => {
+  it('全件取得完了時は truncated: false を返す', async () => {
+    const { notion, query } = fakeNotion(3);
+    const { results, truncated } = await queryAllWithMeta(notion, { data_source_id: 'ds' }, 5);
+    expect(results.map((r: any) => r.id)).toEqual(['p0', 'p1', 'p2']);
+    expect(truncated).toBe(false);
+    expect(query).toHaveBeenCalledTimes(3);
+  });
+
+  it('ちょうど maxPages で has_more: false の場合は truncated: false を返す', async () => {
+    const { notion, query } = fakeNotion(3);
+    const { results, truncated } = await queryAllWithMeta(notion, { data_source_id: 'ds' }, 3);
+    expect(results).toHaveLength(3);
+    expect(truncated).toBe(false);
+    expect(query).toHaveBeenCalledTimes(3);
+  });
+
+  it('maxPages 到達かつ has_more: true の場合は truncated: true を返す', async () => {
+    const { notion, query } = fakeNotion(10);
+    const { results, truncated } = await queryAllWithMeta(notion, { data_source_id: 'ds' }, 3);
+    expect(results).toHaveLength(3);
+    expect(truncated).toBe(true);
+    expect(query).toHaveBeenCalledTimes(3);
   });
 });
 

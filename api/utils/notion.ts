@@ -3,6 +3,44 @@
  */
 import type { Client, QueryDataSourceParameters, QueryDataSourceResponse } from '@notionhq/client';
 
+export interface QueryAllResult {
+  results: QueryDataSourceResponse['results'];
+  truncated: boolean;
+}
+
+/**
+ * dataSources.query を has_more がなくなるまで繰り返し、全件と上限打ち切り有無を返すヘルパー
+ * - data_source_id は schema.ts の getDataSourceId でデータベース ID から解決して渡す
+ * - 1 ページ 100 件 × 最大 maxPages ページ（既定 10 ページ = 1,000 件）で打ち切る安全弁付き
+ * - 最終ループ後も has_more && next_cursor が真なら truncated: true を返す
+ */
+export async function queryAllWithMeta(
+  notion: Pick<Client, 'dataSources'>,
+  args: Omit<QueryDataSourceParameters, 'start_cursor' | 'page_size'>,
+  maxPages: number = 10
+): Promise<QueryAllResult> {
+  const results: QueryDataSourceResponse['results'] = [];
+  let cursor: string | undefined = undefined;
+  let truncated = false;
+  for (let i = 0; i < maxPages; i++) {
+    const response: QueryDataSourceResponse = await notion.dataSources.query({
+      ...args,
+      start_cursor: cursor,
+      page_size: 100,
+    });
+    results.push(...response.results);
+    if (!response.has_more || !response.next_cursor) {
+      truncated = false;
+      break;
+    }
+    cursor = response.next_cursor;
+    if (i === maxPages - 1) {
+      truncated = true;
+    }
+  }
+  return { results, truncated };
+}
+
 /**
  * dataSources.query を has_more がなくなるまで繰り返し、全件を取得するヘルパー
  * - data_source_id は schema.ts の getDataSourceId でデータベース ID から解決して渡す
@@ -13,18 +51,7 @@ export async function queryAll(
   args: Omit<QueryDataSourceParameters, 'start_cursor' | 'page_size'>,
   maxPages: number = 10
 ): Promise<QueryDataSourceResponse['results']> {
-  const results: QueryDataSourceResponse['results'] = [];
-  let cursor: string | undefined = undefined;
-  for (let i = 0; i < maxPages; i++) {
-    const response: QueryDataSourceResponse = await notion.dataSources.query({
-      ...args,
-      start_cursor: cursor,
-      page_size: 100,
-    });
-    results.push(...response.results);
-    if (!response.has_more || !response.next_cursor) break;
-    cursor = response.next_cursor;
-  }
+  const { results } = await queryAllWithMeta(notion, args, maxPages);
   return results;
 }
 

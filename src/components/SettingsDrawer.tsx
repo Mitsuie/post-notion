@@ -1,11 +1,9 @@
 import { useEffect, useRef } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { X, Sliders } from 'lucide-react';
-import { useSystemStatus } from '../hooks/useSystemStatus';
 import type { UserPreferences } from '../hooks/useUserPreferences';
 import { ThemeSection } from './settings/ThemeSection';
 import { PreferencesSection } from './settings/PreferencesSection';
-import { ConnectionStatusSection } from './settings/ConnectionStatusSection';
 import { SyncSection } from './settings/SyncSection';
 import { ShortcutsHelpSection } from './settings/ShortcutsHelpSection';
 import './SettingsDrawer.css';
@@ -21,8 +19,6 @@ export interface SettingsDrawerProps {
   onSetDefaultPinned: (val: boolean) => void;
   onSetDefaultDailyReport: (val: boolean) => void;
   onSetRequireTag: (val: boolean) => void;
-  isDailyReportConfigured?: boolean;
-  isTagsConfigured?: boolean;
   isDailyReportAccessible?: boolean;
   isTagsAccessible?: boolean;
 }
@@ -38,10 +34,8 @@ export function SettingsDrawer({
   onSetDefaultPinned,
   onSetDefaultDailyReport,
   onSetRequireTag,
-  isDailyReportConfigured = false,
-  isTagsConfigured = false,
-  isDailyReportAccessible,
-  isTagsAccessible,
+  isDailyReportAccessible = false,
+  isTagsAccessible = false,
 }: SettingsDrawerProps) {
   // ESCキーでドロワーを閉じる
   useEffect(() => {
@@ -120,25 +114,7 @@ export function SettingsDrawer({
     };
   }, [isOpen]);
 
-  // Notion接続状況の診断データ取得
-  const {
-    statusData,
-    isLoading: isStatusLoading,
-    isRefetching: isStatusRefetching,
-    refetch: refetchStatus,
-    isDailyReportAccessible: isSystemDailyReportAccessible,
-    isTagsAccessible: isSystemTagsAccessible,
-  } = useSystemStatus({ enabled: isOpen });
-
   if (!isOpen) return null;
-
-  // タグDB / 日報DB がアクセス可能（シークレット設定済み かつ 接続疎通OK）か判定
-  const canAccessDailyReport =
-    isDailyReportAccessible ?? (isDailyReportConfigured && isSystemDailyReportAccessible);
-  const canAccessTags =
-    isTagsAccessible ?? (isTagsConfigured && isSystemTagsAccessible);
-
-  const isWorking = isStatusLoading || isStatusRefetching;
 
   return (
     <div ref={drawerRootRef} className="settings-drawer">
@@ -162,7 +138,7 @@ export function SettingsDrawer({
           <div className="settings-drawer__title-wrap">
             <Sliders size={18} className="settings-drawer__title-icon" />
             <span id="settings-title" className="settings-drawer__title">
-              設定 & ステータス
+              設定
             </span>
           </div>
           <button
@@ -186,25 +162,17 @@ export function SettingsDrawer({
           <PreferencesSection
             preferences={preferences}
             theme={theme}
-            canAccessDailyReport={Boolean(canAccessDailyReport)}
-            canAccessTags={Boolean(canAccessTags)}
+            canAccessDailyReport={Boolean(isDailyReportAccessible)}
+            canAccessTags={Boolean(isTagsAccessible)}
             onSetDefaultPinned={onSetDefaultPinned}
             onSetDefaultDailyReport={onSetDefaultDailyReport}
             onSetRequireTag={onSetRequireTag}
           />
 
-          {/* セクション3: Notion 接続状況 */}
-          <ConnectionStatusSection
-            statusData={statusData}
-            isLoading={isStatusLoading}
-            isWorking={isWorking}
-            onRefetch={() => refetchStatus()}
-          />
-
-          {/* セクション4: データ同期アクション */}
+          {/* セクション3: データ同期アクション */}
           <SyncSection onRefreshAll={onRefreshAll} isRefreshingAll={isRefreshingAll} />
 
-          {/* セクション5: アプリ情報 & 操作ヒント */}
+          {/* セクション4: アプリ情報 & 操作ヒント */}
           <ShortcutsHelpSection />
         </div>
       </div>

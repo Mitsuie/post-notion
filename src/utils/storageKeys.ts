@@ -11,6 +11,7 @@ export const STORAGE_KEYS = {
   defaultDailyReport: 'post-notion-pref-default-daily-report',
   requireTag: 'post-notion-pref-require-tag',
   queryCache: 'post-notion-query-cache',
+  dashboardWeekStart: 'post-notion-dashboard-week-start',
 } as const;
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];

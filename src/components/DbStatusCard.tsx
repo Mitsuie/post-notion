@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { CheckCircle2, AlertCircle } from 'lucide-react';
-import './SettingsDrawer.css';
+import './DbStatusCard.css';
 
 interface DbStatusCardProps {
   title: string;

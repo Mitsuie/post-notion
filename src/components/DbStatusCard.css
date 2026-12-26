@@ -1,0 +1,83 @@
+/* データベース接続状態診断カード (DbStatusCard) */
+
+.db-status-card {
+  background: var(--bg-tertiary);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  border: 1px solid var(--border-color);
+  font-size: 0.8rem;
+}
+
+.db-status-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.db-status-card__title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.db-status-card__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+.db-status-card__badge--ok {
+  color: var(--success);
+}
+
+.db-status-card__badge--unconfigured {
+  color: var(--text-muted);
+}
+
+.db-status-card__badge--error {
+  color: var(--danger);
+}
+
+.db-status-card__meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+}
+
+.db-status-card__props {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.db-status-card__prop {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 1px 6px;
+  font-size: 0.68rem;
+  color: var(--text-secondary);
+}
+
+.db-status-card__message {
+  font-size: 0.72rem;
+  margin-top: 4px;
+}
+
+.db-status-card__message--warning {
+  color: var(--pinned-color);
+}
+
+.db-status-card__message--error {
+  color: var(--danger);
+}

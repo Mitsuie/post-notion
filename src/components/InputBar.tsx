@@ -311,6 +311,7 @@ export function InputBar({
           }
         >
           <Send size={14} /> 投稿
+          <kbd className="input-bar__shortcut hide-on-mobile" aria-hidden="true">⌘↵</kbd>
         </button>
       </div>
     </div>

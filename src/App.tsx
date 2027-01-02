@@ -71,7 +71,7 @@ export default function App() {
 
     const themeColorMeta = document.querySelector('meta[name="theme-color"]');
     if (themeColorMeta) {
-      themeColorMeta.setAttribute('content', theme === 'dark' ? '#0a0f1d' : '#f8fafc');
+      themeColorMeta.setAttribute('content', theme === 'dark' ? '#09090b' : '#fafafa');
     }
   }, [theme]);
 
@@ -212,19 +212,14 @@ export default function App() {
 
       {/* ヘッダー */}
       <header className="app-header">
-        <div>
-          <button
-            type="button"
-            className="app-header__brand-btn"
-            onClick={() => setActiveView('timeline')}
-            aria-label="タイムラインを表示"
-          >
-            <Logo size="md" />
-          </button>
-          <p className="app-header__subtitle">
-            パーソナルSNS風ナレッジ収集基盤
-          </p>
-        </div>
+        <button
+          type="button"
+          className="app-header__brand-btn"
+          onClick={() => setActiveView('timeline')}
+          aria-label="タイムラインを表示"
+        >
+          <Logo size="md" />
+        </button>
 
         {/* 右上アクション（ダッシュボード切替・設定メニュー） */}
         <div className="app-header__actions">

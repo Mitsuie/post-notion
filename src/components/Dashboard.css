@@ -39,6 +39,8 @@
 }
 
 .dashboard__updated-at {
+  font-family: var(--font-mono), var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: 0.72rem;
   color: var(--text-muted);
 }
@@ -154,6 +156,8 @@
 }
 
 .dashboard__latest-post {
+  font-family: var(--font-mono), var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: 0.75rem;
   color: var(--text-secondary);
 }
@@ -199,6 +203,8 @@
 }
 
 .dashboard__kpi-value {
+  font-family: var(--font-mono), var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: 1.35rem;
   font-weight: 700;
   color: var(--text-primary);
@@ -326,6 +332,7 @@
 }
 
 .dashboard__heatmap-week-label {
+  font-family: var(--font-mono), var(--font-sans);
   font-size: 0.68rem;
   color: var(--text-muted);
   text-align: right;
@@ -374,48 +381,26 @@
   pointer-events: none;
 }
 
-/* 濃淡 5 段階（ライトモード） */
+/* 濃淡 5 段階（CSS カスタムプロパティでライト / ダークを切替） */
 .dashboard__heatmap-cell--l0 {
-  background: var(--bg-tertiary);
-  border-color: var(--border-color);
+  background: var(--heatmap-l0-bg);
+  border-color: var(--heatmap-l0-border);
 }
 
 .dashboard__heatmap-cell--l1 {
-  background: rgba(79, 70, 229, 0.22);
+  background: var(--heatmap-l1);
 }
 
 .dashboard__heatmap-cell--l2 {
-  background: rgba(79, 70, 229, 0.46);
+  background: var(--heatmap-l2);
 }
 
 .dashboard__heatmap-cell--l3 {
-  background: rgba(79, 70, 229, 0.72);
+  background: var(--heatmap-l3);
 }
 
 .dashboard__heatmap-cell--l4 {
-  background: var(--accent-primary);
-}
-
-/* 濃淡 5 段階（ダークモード） */
-[data-theme="dark"] .dashboard__heatmap-cell--l0 {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.08);
-}
-
-[data-theme="dark"] .dashboard__heatmap-cell--l1 {
-  background: rgba(99, 102, 241, 0.28);
-}
-
-[data-theme="dark"] .dashboard__heatmap-cell--l2 {
-  background: rgba(99, 102, 241, 0.52);
-}
-
-[data-theme="dark"] .dashboard__heatmap-cell--l3 {
-  background: rgba(99, 102, 241, 0.78);
-}
-
-[data-theme="dark"] .dashboard__heatmap-cell--l4 {
-  background: #818cf8;
+  background: var(--heatmap-l4);
 }
 
 .dashboard__heatmap-cell--selected {
@@ -501,6 +486,8 @@
 .dashboard__activity-axis {
   display: flex;
   justify-content: space-between;
+  font-family: var(--font-mono), var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: 0.7rem;
   color: var(--text-muted);
 }
@@ -609,7 +596,7 @@
 
 .dashboard__auth-value {
   color: var(--text-muted);
-  font-family: monospace;
+  font-family: var(--font-mono);
   font-size: 0.74rem;
 }
 

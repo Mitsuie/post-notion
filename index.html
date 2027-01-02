@@ -8,7 +8,7 @@
   <link rel="manifest" href="/manifest.json" />
   <meta name="viewport"
     content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#f8fafc" />
+  <meta name="theme-color" content="#fafafa" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -24,46 +24,46 @@
   <style>
     /* 起動前ローディング & フェイルセーフ専用インラインCSS */
     :root {
-      --boot-bg: #f8fafc;
-      --boot-text: #0f172a;
-      --boot-muted: #64748b;
-      --boot-card: rgba(255, 255, 255, 0.9);
-      --boot-border: #e2e8f0;
-      --boot-primary: #4f46e5;
+      --boot-bg: #fafafa;
+      --boot-text: #18181b;
+      --boot-muted: #71717a;
+      --boot-card: #ffffff;
+      --boot-border: #e4e4e7;
+      --boot-primary: #18181b;
       --boot-primary-text: #ffffff;
       --boot-danger: #ef4444;
-      --boot-radius: 12px;
+      --boot-radius: 10px;
       --boot-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --boot-bg: #0a0f1d;
-        --boot-text: #f8fafc;
-        --boot-muted: #94a3b8;
-        --boot-card: rgba(15, 23, 42, 0.85);
-        --boot-border: #1e293b;
-        --boot-primary: #6366f1;
-        --boot-primary-text: #ffffff;
+        --boot-bg: #09090b;
+        --boot-text: #f4f4f5;
+        --boot-muted: #94949e;
+        --boot-card: #121215;
+        --boot-border: #27272a;
+        --boot-primary: #f4f4f5;
+        --boot-primary-text: #09090b;
       }
     }
     /* 保存済みのテーマを OS 設定より優先する（OS がダークでもライトを選んでいれば起動画面もライト） */
     html[data-theme="light"] {
-      --boot-bg: #f8fafc;
-      --boot-text: #0f172a;
-      --boot-muted: #64748b;
-      --boot-card: rgba(255, 255, 255, 0.9);
-      --boot-border: #e2e8f0;
-      --boot-primary: #4f46e5;
+      --boot-bg: #fafafa;
+      --boot-text: #18181b;
+      --boot-muted: #71717a;
+      --boot-card: #ffffff;
+      --boot-border: #e4e4e7;
+      --boot-primary: #18181b;
       --boot-primary-text: #ffffff;
     }
     html[data-theme="dark"] {
-      --boot-bg: #0a0f1d;
-      --boot-text: #f8fafc;
-      --boot-muted: #94a3b8;
-      --boot-card: rgba(15, 23, 42, 0.85);
-      --boot-border: #1e293b;
-      --boot-primary: #6366f1;
-      --boot-primary-text: #ffffff;
+      --boot-bg: #09090b;
+      --boot-text: #f4f4f5;
+      --boot-muted: #94949e;
+      --boot-card: #121215;
+      --boot-border: #27272a;
+      --boot-primary: #f4f4f5;
+      --boot-primary-text: #09090b;
     }
     body {
       margin: 0;
@@ -166,7 +166,7 @@
     } catch(e) {}
     document.documentElement.setAttribute('data-theme', initialTheme);
     if (initialTheme === 'dark') {
-      document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0a0f1d');
+      document.querySelector('meta[name="theme-color"]').setAttribute('content', '#09090b');
       document.getElementById('app-favicon').setAttribute('href', '/icon_dark.png');
     }
   </script>

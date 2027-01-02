@@ -1,35 +1,45 @@
 :root {
   /* ==========================================================================
-     ライトモード（デフォルト）
+     ライトモード（デフォルト: Modern Precision）
      ========================================================================== */
-  --bg-primary: #f8fafc;
+  --bg-primary: #fafafa;
   --bg-secondary: #ffffff;
-  --bg-tertiary: #f1f5f9;
+  --bg-tertiary: #f4f4f5;
   --bg-input: #ffffff;
-  --bg-card: rgba(255, 255, 255, 0.92);
+  --bg-card: #ffffff;
   --bg-card-solid: #ffffff;
   
-  --border-color: #e2e8f0;
-  --border-hover: #cbd5e1;
-  --border-focus: #6366f1;
+  --border-color: #e4e4e7;
+  --border-hover: #d4d4d8;
+  --border-focus: #5e6ad2;
   
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
+  --text-primary: #18181b;
+  --text-secondary: #3f3f46;
+  --text-muted: #71717a;
 
-  --accent-primary: #4f46e5;
+  --accent-primary: #5e6ad2;
   --accent-text: #ffffff;
-  --accent-hover: #4338ca;
-  --accent-light: #eef2ff;
-  --accent-border: #c7d2fe;
+  --accent-hover: #4c58bf;
+  --accent-light: #eef0ff;
+  --accent-border: #c7cefa;
+
+  --cta-bg: #18181b;
+  --cta-text: #ffffff;
+  --cta-hover: #27272a;
 
   /* Logo Color */
-  --logo-text: #0f172a;
+  --logo-text: #18181b;
   
   --pinned-color: #b45309;
   --pinned-bg: #fef3c7;
-  --pinned-border: #fde68a;
-  --pinned-gradient: linear-gradient(to bottom, rgba(254, 243, 199, 0.4), rgba(255, 255, 255, 0.92));
+  --pinned-border: #fcd34d;
+
+  --heatmap-l0-bg: var(--bg-tertiary);
+  --heatmap-l0-border: var(--border-color);
+  --heatmap-l1: rgba(94, 106, 210, 0.22);
+  --heatmap-l2: rgba(94, 106, 210, 0.46);
+  --heatmap-l3: rgba(94, 106, 210, 0.72);
+  --heatmap-l4: var(--accent-primary);
 
   --success: #059669;
   --success-bg: #ecfdf5;
@@ -39,49 +49,60 @@
   --info: #2563eb;
 
   --font-sans: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --radius-sm: 5px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
   --radius-full: 9999px;
 
-  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.04);
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 2px 8px -2px rgba(0, 0, 0, 0.06), 0 1px 2px 0 rgba(0, 0, 0, 0.04);
   --shadow-popover: 0 12px 24px -4px rgba(0, 0, 0, 0.12), 0 4px 6px -2px rgba(0, 0, 0, 0.06);
-  --shadow-glow: 0 0 15px rgba(79, 70, 229, 0.12);
+  --shadow-glow: 0 0 0 3px rgba(94, 106, 210, 0.14);
 }
 
 /* ==========================================================================
-   ダークモード（オプション）
+   ダークモード（オプション: Modern Precision）
    ========================================================================== */
 [data-theme="dark"] {
-  --bg-primary: #0a0f1d;
-  --bg-secondary: #111827;
-  --bg-tertiary: #1f2937;
-  --bg-input: rgba(17, 24, 39, 0.6);
-  --bg-card: rgba(17, 24, 39, 0.85);
-  --bg-card-solid: #111827;
+  --bg-primary: #09090b;
+  --bg-secondary: #121215;
+  --bg-tertiary: #1a1a1f;
+  --bg-input: #121215;
+  --bg-card: #121215;
+  --bg-card-solid: #121215;
   
-  --border-color: rgba(255, 255, 255, 0.08);
-  --border-hover: rgba(255, 255, 255, 0.16);
-  --border-focus: rgba(99, 102, 241, 0.5);
+  --border-color: #27272a;
+  --border-hover: #3f3f46;
+  --border-focus: #818cf8;
   
-  --text-primary: #f8fafc;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --text-muted: #94949e;
 
-  --accent-primary: #6366f1;
+  --accent-primary: #818cf8;
   --accent-text: #ffffff;
-  --accent-hover: #4f46e5;
-  --accent-light: rgba(99, 102, 241, 0.15);
-  --accent-border: rgba(99, 102, 241, 0.3);
+  --accent-hover: #6b76f5;
+  --accent-light: rgba(129, 140, 248, 0.14);
+  --accent-border: rgba(129, 140, 248, 0.34);
+
+  --cta-bg: #f4f4f5;
+  --cta-text: #09090b;
+  --cta-hover: #e4e4e7;
 
   /* Logo Color (Dark) */
-  --logo-text: #f8fafc;
+  --logo-text: #f4f4f5;
   
-  --pinned-color: #fbbf24;
-  --pinned-bg: rgba(251, 191, 36, 0.12);
-  --pinned-border: rgba(251, 191, 36, 0.4);
-  --pinned-gradient: linear-gradient(to bottom, rgba(251, 191, 36, 0.05), rgba(17, 24, 39, 0.85));
+  --pinned-color: #f59e0b;
+  --pinned-bg: rgba(245, 158, 11, 0.14);
+  --pinned-border: rgba(245, 158, 11, 0.36);
+
+  --heatmap-l0-bg: rgba(255, 255, 255, 0.05);
+  --heatmap-l0-border: rgba(255, 255, 255, 0.08);
+  --heatmap-l1: rgba(129, 140, 248, 0.26);
+  --heatmap-l2: rgba(129, 140, 248, 0.50);
+  --heatmap-l3: rgba(129, 140, 248, 0.76);
+  --heatmap-l4: var(--accent-primary);
 
   --success: #10b981;
   --success-bg: rgba(16, 185, 129, 0.1);
@@ -90,10 +111,10 @@
   --warning: #b45309;
   --info: #2563eb;
 
-  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -2px rgba(0, 0, 0, 0.2);
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.4), inset 0 1px 0 0 rgba(255, 255, 255, 0.04);
+  --shadow-md: 0 4px 12px -2px rgba(0, 0, 0, 0.45), inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
   --shadow-popover: 0 12px 24px -4px rgba(0, 0, 0, 0.5), 0 4px 6px -2px rgba(0, 0, 0, 0.3);
-  --shadow-glow: 0 0 15px rgba(99, 102, 241, 0.25);
+  --shadow-glow: 0 0 0 3px rgba(129, 140, 248, 0.2);
 }
 
 /* ==========================================================================
@@ -185,11 +206,9 @@ body {
   overscroll-behavior-y: none;
 }
 
-/* Glassmorphism utility */
+/* Card surface utility (ソリッド面) */
 .glass {
   background: var(--bg-card);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--border-color);
   transition: background-color 0.2s ease, border-color 0.2s ease;
 }
@@ -441,18 +460,21 @@ select:focus-visible,
     justify-content: center;
   }
 
-  /* タイムラインの4つの操作ボタンを左右均等（4等分グリッド）配置 */
+  /* タイムラインの4つの操作ボタンを左右均等（4等分連結セグメントバー）配置 */
   .timeline-controls-grid {
     width: 100% !important;
     display: grid !important;
     grid-template-columns: repeat(4, 1fr) !important;
-    gap: 6px !important;
+    gap: 0 !important;
     margin-top: 6px;
   }
   .timeline-controls-grid > button {
     width: 100% !important;
+    min-height: 34px;
     justify-content: center !important;
     padding: 6px 4px !important;
+    border: none;
+    border-radius: 0;
   }
 
   /* 投稿カードのピン留め・下部アクションボタンの最小タップ領域と折り返し調整 */
@@ -1138,9 +1160,11 @@ select:focus-visible,
   box-shadow: var(--shadow-sm);
 }
 
+/* overflow: hidden は PostActionsMenu のポップオーバーが切れるため設定しない */
 .post-card--pinned {
-  border: 1px solid var(--pinned-border);
-  background: var(--pinned-gradient);
+  border-color: var(--border-hover);
+  background: var(--bg-card);
+  box-shadow: inset 3px 0 0 0 var(--pinned-color), var(--shadow-sm);
 }
 
 .post-card--optimistic {
@@ -1219,6 +1243,8 @@ select:focus-visible,
   align-items: center;
   gap: 4px;
   white-space: nowrap;
+  font-family: var(--font-mono), var(--font-sans);
+  font-variant-numeric: tabular-nums;
   color: var(--text-muted);
 }
 
@@ -1272,7 +1298,7 @@ select:focus-visible,
 .post-card__tag {
   font-size: 0.75rem;
   padding: 2px 8px;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-sm);
   background: var(--bg-tertiary);
   color: var(--text-secondary);
   border: 1px solid var(--border-color);
@@ -1302,9 +1328,10 @@ select:focus-visible,
 .post-card__details {
   margin: 10px 0 12px;
   padding: 12px 14px;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   background: var(--bg-tertiary);
   border: 1px solid var(--border-color);
+  border-left: 2px solid var(--border-hover);
   font-size: 0.85rem;
   line-height: 1.6;
   color: var(--text-primary);
@@ -1516,7 +1543,7 @@ select:focus-visible,
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
   padding-bottom: 12px;
   border-bottom: 1px solid var(--border-color);
 }
@@ -1537,12 +1564,6 @@ select:focus-visible,
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
-}
-
-.app-header__subtitle {
-  font-size: 0.78rem;
-  color: var(--text-muted);
-  margin-top: 4px;
 }
 
 .logo {
@@ -1578,7 +1599,7 @@ select:focus-visible,
 
 .logo__wordmark {
   font-size: 1.35rem;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   letter-spacing: -0.02em;
   color: var(--logo-text);
   display: inline-flex;
@@ -1608,41 +1629,68 @@ select:focus-visible,
 }
 
 /* ==========================================================================
-   入力バー（InputBar）
+   入力バー（InputBar: 統合3段コマンドパネル）
+   ※ TagPicker のポップオーバーが外へ展開されるため overflow: hidden は設定しない
    ========================================================================== */
 .input-bar {
   border-radius: var(--radius-lg);
-  padding: 16px;
-  margin-bottom: 24px;
+  padding: 0;
+  margin-bottom: 20px;
   position: relative;
   z-index: 10;
   box-shadow: var(--shadow-md);
-  transition: all 0.2s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
   border: 1px solid var(--border-color);
 }
 
+.input-bar:focus-within {
+  border-color: var(--border-focus);
+  box-shadow: var(--shadow-glow);
+}
+
 .input-bar__title {
+  display: block;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border-color);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  padding: 12px 14px;
+  margin-bottom: 0;
+  font-weight: 500;
   line-height: 1.5;
   resize: none;
-  margin-bottom: 8px;
+}
+
+.input-bar__title:focus {
+  border-color: var(--border-color);
 }
 
 .input-bar__body {
+  display: block;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 10px 14px;
+  margin: 0;
   line-height: 1.6;
   resize: none;
-  margin-top: 0;
-  margin-bottom: 8px;
+}
+
+.input-bar__title:focus-visible,
+.input-bar__body:focus-visible {
+  outline: none;
 }
 
 .input-bar__body--with-tags {
-  margin-bottom: 12px;
+  margin-bottom: 0;
 }
 
 .input-bar__tags {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-bottom: 12px;
+  padding: 0 14px 10px;
+  margin-bottom: 0;
 }
 
 .input-bar__tag {
@@ -1650,7 +1698,7 @@ select:focus-visible,
   align-items: center;
   gap: 4px;
   padding: 3px 8px;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-sm);
   font-size: 0.75rem;
   font-weight: 600;
   background: var(--accent-light);
@@ -1672,9 +1720,16 @@ select:focus-visible,
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-top: 12px;
+  background: var(--bg-tertiary);
   border-top: 1px solid var(--border-color);
+  padding: 8px 12px;
+  border-radius: 0 0 calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px);
   position: relative;
+}
+
+.input-bar__footer .tag-picker__trigger:not([aria-expanded="true"]),
+.input-bar__footer .chip-btn:not([aria-pressed="true"]):not([aria-expanded="true"]):not([data-active="true"]) {
+  background: var(--bg-secondary);
 }
 
 .input-bar__actions {
@@ -1684,11 +1739,11 @@ select:focus-visible,
 }
 
 .input-bar__submit {
-  background: var(--accent-primary);
-  color: #ffffff;
-  border: none;
-  border-radius: var(--radius-md);
-  padding: 8px 16px;
+  background: var(--cta-bg);
+  color: var(--cta-text);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  padding: 6px 14px;
   font-size: 0.875rem;
   font-weight: 600;
   display: flex;
@@ -1696,15 +1751,27 @@ select:focus-visible,
   gap: 6px;
   cursor: pointer;
   transition: all 0.15s ease;
-  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.35);
+  box-shadow: none;
   flex-shrink: 0;
 }
 
+.input-bar__submit:hover:not(:disabled) {
+  background: var(--cta-hover);
+}
+
 .input-bar__submit:disabled {
-  background: var(--bg-tertiary);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
   color: var(--text-muted);
   cursor: not-allowed;
   box-shadow: none;
+}
+
+.input-bar__shortcut {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  opacity: 0.7;
+  margin-left: 2px;
 }
 
 /* ==========================================================================
@@ -1893,15 +1960,65 @@ select:focus-visible,
 }
 
 .timeline__count {
+  font-family: var(--font-mono), var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-size: 0.8rem;
   margin-left: 6px;
   color: var(--text-muted);
 }
 
 .timeline__controls {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+  display: inline-flex;
+  align-items: stretch;
+  gap: 0;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.timeline__controls > .chip-btn {
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  min-height: 30px;
+  padding: 4px 10px;
+}
+
+.timeline__controls > .chip-btn + .chip-btn {
+  border-left: 1px solid var(--border-color);
+}
+
+.timeline__controls > .chip-btn:hover:not(:disabled):not([aria-pressed="true"]):not([aria-expanded="true"]):not([data-active="true"]) {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+.timeline__controls > .chip-btn[aria-pressed="true"],
+.timeline__controls > .chip-btn[aria-expanded="true"],
+.timeline__controls > .chip-btn[data-active="true"] {
+  background: var(--accent-light);
+  color: var(--accent-primary);
+}
+
+.timeline__controls > .chip-btn-pin[aria-pressed="true"] {
+  background: var(--pinned-bg);
+  color: var(--pinned-color);
+}
+
+.timeline__controls > .chip-btn:focus-visible {
+  outline-offset: -2px;
+}
+
+@media (max-width: 600px) {
+  .timeline__controls.timeline-controls-grid > .chip-btn {
+    min-height: 34px;
+    border: none;
+    border-radius: 0;
+  }
+  .timeline__controls.timeline-controls-grid > .chip-btn + .chip-btn {
+    border-left: 1px solid var(--border-color);
+  }
 }
 
 .timeline__loading {
@@ -2035,7 +2152,7 @@ select:focus-visible,
   align-items: center;
   gap: 4px;
   padding: 2px 8px;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-sm);
   background: var(--accent-light);
   color: var(--accent-primary);
   font-weight: 500;

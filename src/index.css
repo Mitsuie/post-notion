@@ -520,12 +520,17 @@ select:focus-visible,
   background: var(--bg-secondary);
   border: 1px solid var(--border-color);
   color: var(--text-primary);
+  text-decoration: none;
   cursor: pointer;
   transition: all 0.15s ease;
 }
-.icon-btn-secondary:hover {
+.icon-btn-secondary:hover:not(:disabled) {
   border-color: var(--border-hover);
   background: var(--bg-tertiary);
+}
+.icon-btn-secondary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 .icon-btn-secondary[data-active="true"] {
   background: var(--accent-light);

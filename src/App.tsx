@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { BarChart3, Menu } from 'lucide-react';
+import { BarChart3, Calendar, Menu } from 'lucide-react';
 import { usePostMutations } from './hooks/usePosts';
 import { useTags } from './hooks/useTags';
 import { checkHasDraft } from './hooks/useDraft';
@@ -17,8 +17,16 @@ import { SessionExpiredModal } from './components/SessionExpiredModal';
 import { ScrollToTopButton } from './components/ScrollToTopButton';
 import { useToast } from './components/Toast';
 import { useAppConfig } from './hooks/useAppConfig';
+import {
+  TODAY_DAILY_REPORT_QUERY_KEY,
+  useTodayDailyReport,
+} from './hooks/useTodayDailyReport';
 import { useUserPreferences } from './hooks/useUserPreferences';
 import type { CreatePostInput } from './types';
+
+function isSafeNotionUrl(url: unknown): url is string {
+  return typeof url === 'string' && /^https:\/\/[^/\s]+/.test(url);
+}
 
 function getErrorMessage(err: unknown, fallback: string): string {
   if (err instanceof Error && err.message) return err.message;
@@ -58,6 +66,24 @@ export default function App() {
   const isTagsAccessible = tagsData?.configured === true;
   // 日報DBは設定済みなら利用可能とする（接続できない場合は投稿時の警告で伝わる）
   const isDailyReportAccessible = appConfig?.dailyReportConfigured === true;
+  const {
+    data: todayDailyReport,
+    isLoading: isDailyReportLoading,
+    isError: isDailyReportError,
+  } = useTodayDailyReport({ enabled: isDailyReportAccessible });
+
+  const todayDailyReportUrl =
+    todayDailyReport?.connected &&
+    todayDailyReport?.exists &&
+    isSafeNotionUrl(todayDailyReport.url)
+      ? todayDailyReport.url
+      : null;
+
+  const dailyReportDisabledLabel = isDailyReportLoading
+    ? '本日の日報を確認中...'
+    : isDailyReportError || todayDailyReport?.connected === false
+      ? todayDailyReport?.error || '日報DBに接続できません'
+      : '本日の日報ページは未作成です';
 
   // テーマ変更を HTML data-theme 属性、favicon、theme-color meta に同期
   // （保存はユーザーが切り替えたときのみ。未保存の間は OS 設定の変更に追従させる）
@@ -122,11 +148,14 @@ export default function App() {
           if (data?.warning) {
             toast.warning(data.warning);
           }
+          if (data?.dailyReportLinked && !todayDailyReport?.exists) {
+            void queryClient.invalidateQueries({ queryKey: TODAY_DAILY_REPORT_QUERY_KEY });
+          }
           options?.onSuccess?.();
         },
       });
     },
-    [createPost, toast]
+    [createPost, queryClient, toast, todayDailyReport?.exists]
   );
 
   // ピン留め切り替えハンドラ
@@ -183,6 +212,7 @@ export default function App() {
       queryClient.invalidateQueries({ queryKey: ['tags'] }),
       queryClient.invalidateQueries({ queryKey: ['app-config'] }),
       queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
+      queryClient.invalidateQueries({ queryKey: TODAY_DAILY_REPORT_QUERY_KEY }),
     ]);
     setTimeout(() => setIsRefreshing(false), 500);
   }, [queryClient]);
@@ -221,8 +251,32 @@ export default function App() {
           <Logo size="md" />
         </button>
 
-        {/* 右上アクション（ダッシュボード切替・設定メニュー） */}
+        {/* 右上アクション（本日の日報・ダッシュボード切替・設定メニュー） */}
         <div className="app-header__actions">
+          {isDailyReportAccessible &&
+            (todayDailyReportUrl ? (
+              <a
+                href={todayDailyReportUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="icon-btn-secondary"
+                title="本日の日報を Notion で開く"
+                aria-label="本日の日報を Notion で開く"
+              >
+                <Calendar size={18} />
+              </a>
+            ) : (
+              <button
+                type="button"
+                className="icon-btn-secondary"
+                disabled
+                title={dailyReportDisabledLabel}
+                aria-label={dailyReportDisabledLabel}
+              >
+                <Calendar size={18} />
+              </button>
+            ))}
+
           <button
             type="button"
             className="icon-btn-secondary"

@@ -20,6 +20,16 @@ export interface AppConfigResponse {
   dailyReportConfigured: boolean;
 }
 
+// GET /api/daily-report/today のレスポンス
+export interface TodayDailyReportResponse {
+  configured: boolean;
+  connected: boolean;
+  exists: boolean;
+  date: string; // YYYY-MM-DD（検索対象となった日付）
+  url?: string; // exists === true のときの Notion ページ URL
+  error?: string; // connected === false のときの安全なエラーメッセージ
+}
+
 export interface PostTagRef {
   id: string;
   name?: string;

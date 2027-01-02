@@ -1164,7 +1164,7 @@ select:focus-visible,
 .post-card--pinned {
   border-color: var(--border-hover);
   background: var(--bg-card);
-  box-shadow: inset 0 2px 0 0 var(--pinned-color), var(--shadow-sm);
+  box-shadow: inset 3px 0 0 0 var(--pinned-color), var(--shadow-sm);
 }
 
 .post-card--optimistic {

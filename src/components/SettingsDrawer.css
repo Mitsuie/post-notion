@@ -203,7 +203,7 @@
   border-radius: 12px;
   padding: 0;
   border: none;
-  background-color: #cbd5e1;
+  background-color: var(--border-hover);
   cursor: pointer;
   opacity: 1;
   transition: background-color 0.2s ease, opacity 0.15s ease;
@@ -213,7 +213,7 @@
 }
 
 .toggle-switch.is-dark {
-  background-color: #334155;
+  background-color: var(--border-hover);
 }
 
 .toggle-switch.is-checked:not(.is-disabled) {

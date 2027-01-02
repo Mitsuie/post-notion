@@ -12,6 +12,7 @@ export type {
   TagItem,
   TagsResponse,
   AppConfigResponse,
+  TodayDailyReportResponse,
   PostTagRef,
   PostItem,
   PostsPageResponse,

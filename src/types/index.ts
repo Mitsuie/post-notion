@@ -10,6 +10,7 @@ export type {
   TagItem as Tag,
   TagsResponse,
   AppConfigResponse as AppConfig,
+  TodayDailyReportResponse,
   CreatePostPayload as CreatePostInput,
   CreatePostResult,
   UpdatePostPayload,

@@ -1649,6 +1649,7 @@ select:focus-visible,
 }
 
 .input-bar__title {
+  display: block;
   background: transparent;
   border: none;
   border-bottom: 1px solid var(--border-color);
@@ -1665,6 +1666,7 @@ select:focus-visible,
 }
 
 .input-bar__body {
+  display: block;
   background: transparent;
   border: none;
   border-radius: 0;
